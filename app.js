@@ -7,6 +7,7 @@ const path = require('path');
 
 const app = express();
 
+const PORT = process.env.PORT || 3000;
 const MONGODB_URI = process.env.MONGODB_URI || '';
 
 const mongooseOptions = {
@@ -73,6 +74,16 @@ app.get('/favicon.ico', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'assets', 'icons', '192.png'));
 });
 
+app.get('/ping', (req, res) => {
+  res.send('Pong');
+});
+
+setInterval(() => {
+  fetch((process.env.DOMINIO || `http://localhost:${PORT}`) + '/ping')
+    .then(res => { /* console.log('Ping OK'); */ })
+    .catch(err => console.error('Ping Error:', err.message));
+}, 14 * 60 * 1000);
+
 app.use((err, req, res, next) => {
     console.error('Error global:', err);
     res.status(500).render('error', {
@@ -80,7 +91,6 @@ app.use((err, req, res, next) => {
     });
 });
 
-const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`🚀 Servidor corriendo en PORT: ${PORT}`);
 });
