@@ -206,13 +206,15 @@ router.get('/comprobante/:referencia', async (req, res) => {
             nombreCompleto = emisorPartes.join(' ');
         }
         
+        const fechaBogota = moment(transferencia.fecha).tz('America/Bogota');
+        
         const comprobante = {
             tipo: esEnvio ? 'Envío realizado' : 'Envío recibido',
             de: esEnvio ? 'Para' : 'De',
             receptorNombre: nombreCompleto, // Nombre completo desde movimientos
             receptorTelefono: esEnvio ? transferencia.receptorTelefono : transferencia.emisorTelefono,
             monto: transferencia.monto,
-            fecha: transferencia.fecha,
+            fecha: fechaBogota,
             referencia: transferencia.referencia,
             mensaje: transferencia.mensaje
         };
@@ -362,13 +364,15 @@ router.post('/transferir', async (req, res) => {
 
         req.session.usuario.saldo = emisorActualizado.saldo;
         
+        const fechaBogota = moment(transferencia.fecha).tz('America/Bogota');
+            
         // Guardar datos del comprobante (solo primer nombre y primer apellido)
         req.session.comprobante = {
             referencia: transferencia.referencia,
             monto: montoNumerico,
             receptorNombre: `${receptor.nombre} ${receptor.apellido}`, // Solo primer nombre y primer apellido
             receptorTelefono: receptor.telefono,
-            fecha: transferencia.fecha,
+            fecha: fechaBogota,
             mensaje: mensaje,
             de: 'Para'
         };
