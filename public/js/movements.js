@@ -79,8 +79,8 @@ function renderMovements(movementsToRender) {
                     </div>
 
                     <div class="flex flex-col items-end">
-                        <span class="${colorClass} font-bold text-[15px]">
-                            ${sign}$ ${new Intl.NumberFormat("es-CO").format(m.monto)}<span class="text-[13px]">,00</span>
+                        <span class="${colorClass} font-bold text-[12px]">
+                            ${sign}$ ${new Intl.NumberFormat("es-CO").format(m.monto)}<span class="text-[10px]">,00</span>
                         </span>
                     </div>
                 </div>
