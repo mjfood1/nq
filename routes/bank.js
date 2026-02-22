@@ -207,6 +207,14 @@ router.get('/comprobante/:referencia', async (req, res) => {
         }
         
         const fechaBogota = moment(transferencia.fecha).tz('America/Bogota');
+        const fechaFormateada = {
+            dia: fechaBogota.format('D'),
+            mes: fechaBogota.format('MMMM'),
+            año: fechaBogota.format('YYYY'),
+            horas: fechaBogota.format('h'),
+            minutos: fechaBogota.format('mm'),
+            ampm: fechaBogota.format('A') === 'AM' ? 'a. m.' : 'p. m.'
+        };
         
         const comprobante = {
             tipo: esEnvio ? 'Envío realizado' : 'Envío recibido',
@@ -214,7 +222,7 @@ router.get('/comprobante/:referencia', async (req, res) => {
             receptorNombre: nombreCompleto, // Nombre completo desde movimientos
             receptorTelefono: esEnvio ? transferencia.receptorTelefono : transferencia.emisorTelefono,
             monto: transferencia.monto,
-            fecha: fechaBogota.toDate(),
+            fecha: fechaFormateada,
             referencia: transferencia.referencia,
             mensaje: transferencia.mensaje
         };
@@ -362,9 +370,17 @@ router.post('/transferir', async (req, res) => {
 
         await transferencia.save();
 
-        req.session.usuario.saldo = emisorActualizado.saldo;
-        
         const fechaBogota = moment(transferencia.fecha).tz('America/Bogota');
+        const fechaFormateada = {
+            dia: fechaBogota.format('D'),
+            mes: fechaBogota.format('MMMM'),
+            año: fechaBogota.format('YYYY'),
+            horas: fechaBogota.format('h'),
+            minutos: fechaBogota.format('mm'),
+            ampm: fechaBogota.format('A') === 'AM' ? 'a. m.' : 'p. m.'
+        };
+        
+        req.session.usuario.saldo = emisorActualizado.saldo;
             
         // Guardar datos del comprobante (solo primer nombre y primer apellido)
         req.session.comprobante = {
@@ -372,7 +388,7 @@ router.post('/transferir', async (req, res) => {
             monto: montoNumerico,
             receptorNombre: `${receptor.nombre} ${receptor.apellido}`, // Solo primer nombre y primer apellido
             receptorTelefono: receptor.telefono,
-            fecha: fechaBogota.toDate(),
+            fecha: fechaFormateada,
             mensaje: mensaje,
             de: 'Para'
         };
