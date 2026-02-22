@@ -214,7 +214,7 @@ router.get('/comprobante/:referencia', async (req, res) => {
             receptorNombre: nombreCompleto, // Nombre completo desde movimientos
             receptorTelefono: esEnvio ? transferencia.receptorTelefono : transferencia.emisorTelefono,
             monto: transferencia.monto,
-            fecha: fechaBogota,
+            fecha: fechaBogota.toDate(),
             referencia: transferencia.referencia,
             mensaje: transferencia.mensaje
         };
@@ -372,7 +372,7 @@ router.post('/transferir', async (req, res) => {
             monto: montoNumerico,
             receptorNombre: `${receptor.nombre} ${receptor.apellido}`, // Solo primer nombre y primer apellido
             receptorTelefono: receptor.telefono,
-            fecha: fechaBogota,
+            fecha: fechaBogota.toDate(),
             mensaje: mensaje,
             de: 'Para'
         };
