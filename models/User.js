@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const moment = require('moment-timezone');
 
 const userSchema = new mongoose.Schema({
     nombre: { 
@@ -44,7 +43,7 @@ const userSchema = new mongoose.Schema({
     },
     fechaRegistro: {
         type: Date,
-        default: () => moment().tz('America/Bogota').toDate()
+        default: Date.now
     }
 });
 

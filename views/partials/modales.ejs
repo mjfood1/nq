@@ -25,7 +25,7 @@
                 <img src="/assets/icons/send.svg" class="nq-icon">
             </button>
         </div>
-        <div class="nq-item">
+        <div class="nq-item" onclick="openQrModal()">
             <span class="nq-label">Código QR</span>
             <button class="nq-btn nq-btn-pink">
                 <img src="/assets/icons/qr.svg" class="nq-icon">
@@ -45,7 +45,7 @@
     </div>
 </div>
 
-<!-- MODAL 2: OPCIONES DE ENVÍO -->
+<!-- MODAL 2: ENVÍO POR NÚMERO -->
 <div id="modal-send" class="modal-overlay">
     <div class="bottom-sheet">
         <div class="sheet-handle"></div>
@@ -152,6 +152,95 @@
     </div>
 </div>
 
+<!-- MODAL 2.1: ENVÍO POR QR -->
+<div id="modal-qr" class="modal-overlay">
+    <div class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div class="modal-header">
+            <div class="flex items-center gap-3">
+                <h3 class="modal-title">Código QR</h3>
+            </div>
+            <button onclick="closeQrModal()" class="close-btn">
+                <i data-lucide="x" class="font-bold w-6 h-6 mb-14"></i>
+            </button>
+        </div>
+
+        <div class="send-options">
+            <!-- Escanea Qr -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/qr-scan.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Escanea QR
+                        </div>
+                        <div class="send-option-sub">
+                            Paga, usa o redime
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+
+            <!-- Qr personal -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/qr-personal.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Tu QR personal
+                        </div>
+                        <div class="send-option-sub">
+                            Genera tu código personal
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+
+            <!-- Qr negocios -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/qr-home.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            QR Negocios
+                        </div>
+                        <div class="send-option-sub">
+                            Recibe pagos para tu Negocio
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+
+            <!-- Comprueba un pago -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/qr-check.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Comprueba un pago
+                        </div>
+                        <div class="send-option-sub">
+                            Confirma los pagos recibidos
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL 3: ENVÍO A NEQUI -->
 <div id="nequi-send-view" class="nq-view-overlay">
     <div class="nq-header-top">
@@ -241,7 +330,7 @@
     </div>
 </div>
 
-<!-- Modal para crear nuevo destinatario -->
+<!-- Modal 5: para crear nuevo destinatario -->
 <div id="nequi-create-user-modal" class="nq-modal-overlay-nq">
     <div class="nq-bottom-sheet nq-bottom-sheet-large">
         <div class="nq-sheet-handle"></div>

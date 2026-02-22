@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const moment = require('moment-timezone');
 
 function generarReferencia() {
     return 'M' + Math.floor(10000000 + Math.random() * 90000000).toString();
@@ -49,7 +48,7 @@ const transactionSchema = new mongoose.Schema({
     },
     fecha: { 
         type: Date, 
-        default: () => moment().tz('America/Bogota').toDate()
+        default: Date.now
     }
 });
 

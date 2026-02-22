@@ -53,6 +53,16 @@ app.set('views', path.join(__dirname, 'views'));
 
 const { requiereLogin } = require('./middleware/auth'); 
 
+app.get('/favicon.ico', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'assets', 'icons', '192.png'));
+});
+app.get('/offline', (req, res) => {
+    res.render('offline');
+});
+app.get('/ping', (req, res) => {
+  res.send('Pong');
+});
+
 const authRoutes = require('./routes/auth');
 const bankRoutes = require('./routes/bank');
 app.use('/', authRoutes);
@@ -66,20 +76,8 @@ app.get('/', (req, res) => {
     }
 });
 
-app.get('/offline', (req, res) => {
-    res.render('offline');
-});
-
-app.get('/favicon.ico', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'assets', 'icons', '192.png'));
-});
-
-app.get('/ping', (req, res) => {
-  res.send('Pong');
-});
-
 setInterval(() => {
-  fetch((process.env.DOMINIO || `http://localhost:${PORT}`) + '/ping')
+  fetch(`${process.env.DOMINIO || ''}/ping`)
     .then(res => { /* console.log('Ping OK'); */ })
     .catch(err => console.error('Ping Error:', err.message));
 }, 14 * 60 * 1000);

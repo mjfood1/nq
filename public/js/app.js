@@ -64,9 +64,24 @@ function openSendModal() {
         document.body.style.overflow = "hidden";
     }
 }
+function openQrModal() {
+    closeMainModal();
+    const modal = document.getElementById("modal-qr");
+    if (modal) {
+        modal.classList.add("show");
+        document.body.style.overflow = "hidden";
+    }
+}
 
 function closeSendModal() {
     const modal = document.getElementById("modal-send");
+    if (modal) {
+        modal.classList.remove("show");
+        document.body.style.overflow = "";
+    }
+}
+function closeQrModal() {
+    const modal = document.getElementById("modal-qr");
     if (modal) {
         modal.classList.remove("show");
         document.body.style.overflow = "";
