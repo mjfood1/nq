@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <%- include("partials/head") %>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <div class="header-stack">
+            <svg class="svg-layer-pink" viewBox="0 0 360 245" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M-69.1931 -129.157C-70.034 -136.007 -63.8492 -141.632 -57.1115 -140.144L410.865 -36.8372C416.24 -35.6507 419.644 -30.342 418.481 -24.9605L373.823 181.685C373.014 185.43 370.137 188.384 366.414 189.291L140.412 244.355C137.902 244.967 135.253 244.583 133.021 243.285L-31.2071 147.804C-33.9114 146.232 -35.7239 143.484 -36.1052 140.379L-69.1931 -129.157Z" fill="#DA0081"/>
+            </svg>
+            <svg class="svg-layer-dark" viewBox="0 0 360 264" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                <g clip-path="url(#clip0_10634_6769)">
+                    <mask id="mask0_10634_6769" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="264">
+                        <rect width="360" height="264" fill="#D9D9D9"/>
+                    </mask>
+                    <g mask="url(#mask0_10634_6769)">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M-57.8249 -20.2007C-58.9907 -25.9884 -54.9148 -31.521 -49.0416 -32.1231L423.695 -80.5845C430.486 -81.2807 435.963 -75.1185 434.474 -68.4563L385.767 149.569C385.27 151.79 384.031 153.775 382.254 155.197L273.194 242.445C271.147 244.083 268.539 244.851 265.931 244.585L35.1746 221.028C31.9311 220.697 29.0527 218.806 27.4617 215.96L-30.7349 111.869C-31.2419 110.962 -31.6044 109.982 -31.8096 108.963L-57.8249 -20.2007Z" fill="#240030"/>
+                    </g>
+                </g>
+                <defs>
+                    <clipPath id="clip0_10634_6769">
+                        <rect width="360" height="264" fill="white" transform="matrix(-1 0 0 1 360 0)"/>
+                    </clipPath>
+                </defs>
+            </svg>
+
+            <div class="header-content">
+                <!-- Perfil y Acciones -->
+                <div class="flex justify-between items-center mb-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl flex items-center justify-center">
+                            <img src="/assets/icons/avatar.svg" alt="Avatar" class="w-10 h-10">
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-gray-400 font-medium leading-none mb-1">Hola,</p>
+                            <h2 class="text-lg font-bold text-white"><%= usuario.nombre %></h2>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <i data-lucide="bell" class="w-6 h-6 text-gray-200"></i>
+                      <% if (usuario.role === 'admin') { %>
+                        <a href="/admin/registro">
+                          <i data-lucide="help-circle" class="w-6 h-6 text-gray-200"></i>
+                        </a>
+                      <% } else { %>
+                        <i data-lucide="help-circle" class="w-6 h-6 text-gray-200"></i>
+                      <% } %>
+                        <a href="/logout">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M15.75 9.75V5.29688C15.75 4.30231 15.3549 3.34849 14.6517 2.64522C13.9484 1.94196 12.9946 1.54688 12 1.54688C11.0054 1.54688 10.0516 1.94196 9.34835 2.64522C8.64509 3.34849 8.25 4.30231 8.25 5.29688V9.75" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M17.25 9.75H6.75C5.50736 9.75 4.5 10.7574 4.5 12V20.25C4.5 21.4926 5.50736 22.5 6.75 22.5H17.25C18.4926 22.5 19.5 21.4926 19.5 20.25V12C19.5 10.7574 18.4926 9.75 17.25 9.75Z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Saldo Principal -->
+                <div class="text-center mt-2">
+                    <div class="flex items-center justify-center gap-2 text-gray-200 text-sm mb-1">
+                        <span>Depósito Bajo Monto</span>
+                        <button onclick="toggleBalance()" id="eye-btn" class="p-1 opacity-80 active:opacity-100">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="min-h-[80px] flex flex-col justify-center">
+                        <div class="flex justify-center items-baseline gap-1">
+                            <span class="text-4xl font-bold text-white">$</span>
+                            <span id="bal-main" class="text-3xl font-bold text-white tracking-tight">*****</span>
+                        </div>
+                        
+                        <div id="rating-stars" class="flex justify-center items-center gap-1 mt-1">
+                            <span class="text-white text-sm mr-1">Total $</span>
+                            <span class="text-xl text-white tracking-tight">*****</span>
+                        </div>
+
+                        <p id="balance-total" class="text-[16px] text-white mt-1 hidden">Total $ <span id="bal-total">*****</span></p>
+                    </div>
+
+                    <button class="mt-3 mx-auto flex items-center gap-2 bg-[#1a0024]/60 backdrop-blur-sm border border-white rounded-lg px-4 py-1 text-sm text-white shadow-lg">
+                        Tu plata <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CUERPO DE LA APP -->
+        <main class="flex-1 bg-white pt-8 pb-36">
+            
+            <!-- Sugeridos Nequi -->
+            <section class="mb-10">
+                <h3 class="px-6 text-gray-600 text-[13px] mb-6">Sugeridos Nequi</h3>
+                <div class="ml-3 snap-scroll">
+                    <div class="snap-item">
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-2 ml-2">
+                            <img src="/assets/icons/icon-title.svg" class="w-10 h-10" alt="Business">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">App Negocios</p>
+                    </div>
+                    <div class="snap-item">
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-2 ml-1.5">
+                            <img src="/assets/icons/bre-b.svg" alt="Bre-B">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">Bre-B</p>
+                    </div>
+                    <div class="snap-item">
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-2 ml-1.5">
+                            <img src="/assets/icons/credits.svg" alt="Créditos">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">Créditos</p>
+                    </div>
+                    <div class="snap-item">
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-2 ml-2">
+                            <img src="/assets/icons/metas.svg" alt="Metas">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">Metas</p>
+                    </div>
+                    <div class="snap-item">
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-2 ml-2">
+                            <img src="/assets/icons/services.svg" alt="Servicios">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">Más</p>
+                        <p class="text-[11px] text-gray-600 font-medium">Servicios</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Favoritos -->
+            <section class="mb-10">
+                <div class="px-6 flex justify-between items-center mb-6">
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <i data-lucide="heart" class="w-4 h-4"></i>
+                        <h3 class="text-[13px] tracking-wider">Tus favoritos</h3>
+                    </div>
+                    <img src="/assets/icons/note-edit.svg" class="w-8 h-8">
+                </div>
+                <div class="snap-scroll">
+                    <div class="snap-item">
+                        <div class="w-14 h-14 border border-gray-100 rounded-lg shadow-lg flex items-center justify-center mb-2 ml-2">
+                            <img src="/assets/icons/card.svg" class="w-14 h-14" alt="Tarjeta">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">Tarjeta</p>
+                    </div>
+                    <div class="snap-item">
+                        <div class="w-14 h-14 border border-gray-100 rounded-lg shadow-lg flex items-center justify-center mb-2 ml-2">
+                            <img src="/assets/icons/paypal.svg" alt="Paypal">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">Paypal</p>
+                    </div>
+                    <div class="snap-item">
+                        <div class="w-14 h-14 border border-gray-100 rounded-lg shadow-lg flex items-center justify-center mb-2 ml-2">
+                            <img src="/assets/icons/payoneer.svg" alt="Payoneer">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">Payoneer</p>
+                    </div>
+                    <div class="snap-item">
+                        <div class="w-14 h-14 border border-gray-100 rounded-lg shadow-lg flex items-center justify-center mb-2 ml-2">
+                            <img src="/assets/icons/soat.svg" alt="SOAT">
+                        </div>
+                        <p class="text-[11px] text-gray-600 font-medium">SOAT</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filtros de movimientos 
+            <section class="px-6 mb-4">
+                <div class="flex gap-2">
+                    <button id="filter-today" class="btn-filter-magenta flex-1 py-2 rounded-xl font-bold text-[13px] shadow-sm">Hoy</button>
+                    <button id="filter-all" class="btn-filter-white flex-1 py-2 rounded-xl font-bold text-[13px]">Todos</button>
+                </div>
+            </section>
+            -->
+
+            <!-- Buscador de movimientos 
+            <section class="px-6 mb-4">
+                <div class="search-container px-4 py-2 flex items-center gap-2">
+                    <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                    <input type="text" id="search-input" placeholder="Buscar por nombre o referencia" 
+                           class="w-full py-2 bg-transparent text-sm focus:outline-none">
+                </div>
+            </section>
+            -->
+
+            <!-- Lista de movimientos 
+            <section id="movimientos-section" class="px-4">
+                <div id="movements-container"></div>
+            </section>
+            -->
+        </main>
+
+        <!-- NAV INFERIOR -->
+        <%- include("partials/nav", { currentPage: 'dashboard' }) %>
+
+        <!-- MODALES -->
+        <%- include("partials/modales") %>
+    </div>
+
+    <!-- Pasar datos al JS -->
+    <script>
+        window.userData = {
+            balance: <%= usuario.saldo %>,
+            nombre: '<%= usuario.nombre %>',
+            telefono: '<%= usuario.telefono %>'
+        };
+        window.movementsData = <%- JSON.stringify(movimientos) %>;
+    </script>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

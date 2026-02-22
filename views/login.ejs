@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <%- include("partials/head") %>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+        :root {
+            --nequi-dark: #200020;
+            --nequi-magenta: #E10075;
+            --nequi-light-purple: #351a35;
+        }
+        body {
+            font-family: 'Manrope', sans-serif;
+            background-color: var(--nequi-dark);
+            color: white;
+            margin: 0;
+            padding: 0;
+            height: 95vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            max-width: 450px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .screen-hidden-left {
+            transform: translateX(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .screen-hidden-right {
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .input-group {
+            background-color: var(--nequi-light-purple);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 22px;
+            height: 22px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+.keypad-btn {
+    height: 60px;
+    width: 60px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 400;
+    border-radius: 10px;
+    transition: background 0.2s;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: white;
+    
+    /* Evita el destello por defecto de los navegadores móviles al tocar */
+    -webkit-tap-highlight-color: transparent; 
+}
+
+/* 1. Efecto HOVER: Solo se aplicará en PC / dispositivos con ratón */
+@media (hover: hover) {
+    .keypad-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+}
+
+/* 2. Efecto ACTIVE: Se aplica cuando mantienes presionado (tanto en PC como en Móvil) */
+.keypad-btn:active {
+    background: rgba(255, 255, 255, 0.2); /* Un poco más visible al tocar */
+}
+
+        .pin-dot {
+            width: 60px;
+            height: 60px;
+            background: #f1ecf4;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--nequi-magenta);
+            font-size: 26px;
+            font-weight: bold;
+        }
+        .dynamic-key {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 6px 10px;
+        }
+        .help-btn {
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 6px;
+            padding: 6px 14px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .error-message {
+            color: #ff6b6b;
+            font-size: 14px;
+            margin-top: 8px;
+            text-align: center;
+        }
+/* --- ESTILOS DEL SPLASH SCREEN --- */
+.splash-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    background: linear-gradient(135deg, #240030 0%, #17001f 100%); /* Morado oscuro Nequi */
+    z-index: 999999; /* Por encima de TODO */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.6s cubic-bezier(0.8, 0, 0.2, 1), transform 0.6s cubic-bezier(0.8, 0, 0.2, 1);
+}
+
+/* Clase para cuando desaparece */
+.splash-container.hide {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(1.05); /* Ligero zoom al desaparecer */
+}
+
+.splash-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+}
+
+/* --- LOGO Y ONDAS --- */
+.logo-wrapper {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.app-icon {
+    width: 72px;
+    height: 72px;
+    background-color: #da0081; /* Rosado vibrante */
+    border-radius: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 10px 25px rgba(218, 0, 129, 0.4);
+    position: relative;
+    z-index: 10;
+    /* Animación de entrada */
+    animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    transform: scale(0);
+}
+
+.icon-letter {
+    color: white;
+    font-size: 40px;
+    font-weight: 800;
+    font-family: sans-serif;
+}
+
+/* Animación de las ondas detrás del logo */
+.ripple-1, .ripple-2 {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    background-color: #da0081;
+    border-radius: 20px;
+    z-index: 5;
+    opacity: 0;
+}
+
+.ripple-1 { animation: rippleAnim 2s infinite ease-out 0.8s; }
+.ripple-2 { animation: rippleAnim 2s infinite ease-out 1.8s; }
+
+/* --- TEXTO --- */
+.app-name {
+    color: white;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    opacity: 0;
+    transform: translateY(15px);
+    animation: fadeUp 0.6s ease forwards 0.5s;
+}
+
+/* --- PUNTOS DE CARGA --- */
+.loading-dots {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+    opacity: 0;
+    animation: fadeIn 0.5s ease forwards 1s;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    background-color: #a5e4d2; /* Verde menta (contraste) */
+    border-radius: 50%;
+    animation: dotBounce 1.4s infinite ease-in-out both;
+}
+
+.dot:nth-child(1) { animation-delay: -0.32s; }
+.dot:nth-child(2) { animation-delay: -0.16s; }
+
+/* --- KEYFRAMES (Las animaciones puras) --- */
+@keyframes popIn {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fadeUp {
+    0% { transform: translateY(15px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeIn {
+    to { opacity: 1; }
+}
+
+@keyframes rippleAnim {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(2.5); opacity: 0; }
+}
+
+@keyframes dotBounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+}
+
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- PANTALLA 1: NÚMERO DE CELULAR -->
+        <section id="screen-phone" class="screen">
+            <!-- Header superior -->
+            <div class="flex justify-between items-center mt-2">
+                <div class="dynamic-key flex items-center gap-2">
+                    <div class="relative w-6 h-6 rounded-full border-2 border-[#E10075] flex items-center justify-center">
+                        <div class="w-4 h-4 rounded-full bg-[#E10075] opacity-60"></div>
+                    </div>
+                    <div>
+                        <p class="text-[8px] text-gray-400 font-bold uppercase leading-none mb-0.5">Clave dinámica</p>
+                        <span class="text-[13px] font-bold tracking-widest leading-none"><%= dynamicKey || '1234' %></span>
+                    </div>
+                    <i data-lucide="copy" class="w-4 h-4 text-gray-400 ml-1"></i>
+                </div>
+                <button class="help-btn flex items-center gap-2">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i> Ayuda
+                </button>
+            </div>
+
+            <!-- Logo (Espacio Central) -->
+            <div class="flex-1 flex flex-col items-center justify-center pb-20">
+                <div id="logo-container" class="w-full max-w-[180px]">
+                    <svg viewBox="0 0 100 40" fill="white" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="0" y="15" width="8" height="8" fill="#E10075" />
+                        <text x="12" y="32" font-family="Manrope" font-weight="800" font-size="28" fill="white">Nequi</text>
+                    </svg>
+                </div>
+                <div id="phone-error" class="error-message hidden"></div>
+            </div>
+
+            <!-- Formulario (FIJO ABAJO) -->
+            <div class="w-full pb-4">
+                <form id="phoneForm" onsubmit="event.preventDefault(); verifyPhone();">
+                    <div class="input-group">
+                        <span class="text-pink-300 border-r border-gray-600 pr-4 mr-4">+57</span>
+                        <input id="phone-input" type="tel" value="" class="bg-transparent outline-none flex-1 text-white text-lg" placeholder="Ingresa tu cel">
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button id="btn-entra" type="submit" class="flex-[5] bg-[#E10075] text-white h-14 rounded-lg font-bold text-base flex items-center justify-center active:scale-[0.98] transition-all">
+                            <span id="btn-text">Entra</span>
+                            <div id="btn-loader" class="loader hidden"></div>
+                        </button>
+                        <button type="button" class="flex-1 bg-[#E10075] text-white h-14 rounded-lg flex items-center justify-center active:scale-[0.98] transition-all">
+                            <span class="text-2xl font-bold">$</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Footer debajo de los botones -->
+                <div class="flex justify-between items-center mt-6 px-1">
+                    <div class="flex items-center gap-2 text-gray-400">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span class="text-[12px] font-medium">¿Cambiaste tu cel?</span>
+                    </div>
+                    <div class="flex items-center gap-1 opacity-50">
+                        <span class="text-[9px] font-bold">by</span>
+                        <div class="w-5 h-5 bg-white rounded-full flex items-center justify-center">
+                            <i data-lucide="circle-dot" class="w-4 h-4 text-black"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANTALLA 2: PIN DE SEGURIDAD -->
+        <section id="screen-pin" class="screen screen-hidden-right">
+            <div class="flex items-center mt-2 mb-8">
+                <button onclick="goToPhoneScreen()" class="p-2 -ml-2">
+                    <i data-lucide="arrow-left" class="w-7 h-7"></i>
+                </button>
+            </div>
+
+            <h1 class="text-2xl font-bold mb-10 px-1">Escribe tu clave</h1>
+
+            <div class="flex justify-between mb-8 px-4">
+                <div class="pin-dot" id="dot-0"></div>
+                <div class="pin-dot" id="dot-1"></div>
+                <div class="pin-dot" id="dot-2"></div>
+                <div class="pin-dot" id="dot-3"></div>
+            </div>
+
+            <div class="text-center mb-8">
+                <p class="text-gray-300 text-sm leading-tight">
+                    No dudamos que seas tú...<br>
+                    Pero es mejor confirmar ;)
+                </p>
+                <div id="pin-error" class="error-message mt-4 hidden"></div>
+            </div>
+
+            <!-- Teclado Numérico (Abajo) -->
+            <div class="grid grid-cols-3 gap-y-2 mt-auto pb-6">
+                <button type="button" class="keypad-btn" onclick="typePin('1')">1</button>
+                <button type="button" class="keypad-btn" onclick="typePin('2')">2</button>
+                <button type="button" class="keypad-btn" onclick="typePin('3')">3</button>
+                <button type="button" class="keypad-btn" onclick="typePin('4')">4</button>
+                <button type="button" class="keypad-btn" onclick="typePin('5')">5</button>
+                <button type="button" class="keypad-btn" onclick="typePin('6')">6</button>
+                <button type="button" class="keypad-btn" onclick="typePin('7')">7</button>
+                <button type="button" class="keypad-btn" onclick="typePin('8')">8</button>
+                <button type="button" class="keypad-btn" onclick="typePin('9')">9</button>
+                <div></div>
+                <button type="button" class="keypad-btn" onclick="typePin('0')">0</button>
+                <button type="button" class="keypad-btn" onclick="deletePin()">
+                    <i data-lucide="delete" class="w-7 h-7"></i>
+                </button>
+                <div class="col-span-3 flex justify-center mt-4">
+                    <button type="button" class="border border-white/30 rounded-lg px-8 py-2 text-sm font-semibold">
+                        Olvidé mi clave
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+<div id="splash-screen" class="splash-container">
+    <div class="splash-content">
+        <div class="logo-wrapper">
+            <div class="ripple-1"></div>
+            <div class="ripple-2"></div>
+            <div class="app-icon">
+                <span class="icon-letter">N</span>
+            </div>
+        </div>
+        
+        <h1 class="app-name">Nequi Dark</h1>
+        
+        <div class="loading-dots">
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+    </div>
+</div>
+
+
+    <!-- Formulario oculto para login tradicional (fallback) -->
+    <form id="loginForm" action="/login" method="POST" style="display: none;">
+        <input type="hidden" name="telefono" id="hiddenTelefono">
+        <input type="hidden" name="pin" id="hiddenPin">
+    </form>
+
+<!-- Prompt de instalación PWA -->
+<div id="installPrompt" class="install-prompt">
+    <div class="install-prompt-header">
+        <div class="install-prompt-icon">N</div>
+        <div>
+            <div class="install-prompt-title">Instala Nequi</div>
+            <div class="install-prompt-text">Accede más rápido desde tu pantalla de inicio</div>
+        </div>
+    </div>
+    <div class="install-prompt-actions">
+        <button class="install-btn install-btn-secondary" onclick="hideInstallPrompt()">Ahora no</button>
+        <button class="install-btn install-btn-primary" onclick="installPWA()">Instalar</button>
+    </div>
+</div>
+
+  <script>
+      let deferredPrompt;
+      
+      window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          
+          setTimeout(() => {
+              if (!window.matchMedia('(display-mode: standalone)').matches && 
+                  !window.navigator.standalone) {
+                  showInstallPrompt();
+              }
+          }, 30000);
+      });
+      
+      function showInstallPrompt() {
+          document.getElementById('installPrompt').classList.add('show');
+      }
+      
+      function hideInstallPrompt() {
+          document.getElementById('installPrompt').classList.remove('show');
+      }
+      
+      async function installPWA() {
+          if (!deferredPrompt) return;
+          
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          
+          if (outcome === 'accepted') {
+              console.log('Usuario aceptó la instalación');
+          }
+          
+          deferredPrompt = null;
+          hideInstallPrompt();
+      }
+  </script>
+  <script>
+    lucide.createIcons();
+    
+    let currentPin = "";
+    let verifiedPhone = "";
+    const phoneScreen = document.getElementById('screen-phone');
+    const pinScreen = document.getElementById('screen-pin');
+    const btnEntra = document.getElementById('btn-entra');
+    const btnText = document.getElementById('btn-text');
+    const btnLoader = document.getElementById('btn-loader');
+    const phoneInput = document.getElementById('phone-input');
+    const phoneError = document.getElementById('phone-error');
+    const pinError = document.getElementById('pin-error');
+    const hiddenTelefono = document.getElementById('hiddenTelefono');
+    const hiddenPin = document.getElementById('hiddenPin');
+    const loginForm = document.getElementById('loginForm');
+    
+    phoneScreen.classList.remove('screen-hidden-left');
+    pinScreen.classList.add('screen-hidden-right');
+    resetPin();
+    hideError('phone');
+    hideError('pin');
+    
+    async function verifyPhone() {
+        const phone = phoneInput.value.replace(/\s/g, '');
+        
+        if (!phone || phone.length < 10) {
+            showError('phone', 'Ingresa un número de teléfono válido (10 dígitos)');
+            return;
+        }
+    
+        btnText.classList.add('hidden');
+        btnLoader.classList.remove('hidden');
+        btnEntra.disabled = true;
+        hideError('phone');
+    
+        try {
+            const response = await fetch('/buscar-usuario', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ telefono: phone })
+            });
+    
+            const data = await response.json();
+    
+            if (data.success) {
+                verifiedPhone = phone;
+                
+                phoneScreen.classList.add('screen-hidden-left');
+                pinScreen.classList.remove('screen-hidden-right');
+                resetPin();
+                hideError('pin');
+                
+                setTimeout(() => {
+                    btnText.classList.remove('hidden');
+                    btnLoader.classList.add('hidden');
+                    btnEntra.disabled = false;
+                }, 400);
+            } else {
+                showError('phone', 'Número no registrado en Nequi');
+                btnText.classList.remove('hidden');
+                btnLoader.classList.add('hidden');
+                btnEntra.disabled = false;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showError('phone', 'Error de conexión');
+            btnText.classList.remove('hidden');
+            btnLoader.classList.add('hidden');
+            btnEntra.disabled = false;
+        }
+    }
+    
+    function goToPhoneScreen() {
+        pinScreen.classList.add('screen-hidden-right');
+        phoneScreen.classList.remove('screen-hidden-left');
+        resetPin();
+        hideError('pin');
+        verifiedPhone = "";
+    }
+    
+    function typePin(num) {
+        if (currentPin.length < 4) {
+            currentPin += num;
+            updatePinDots();
+            if (currentPin.length === 4) {
+                verifyPin();
+            }
+        }
+    }
+    
+    function deletePin() {
+        if (currentPin.length > 0) {
+            currentPin = currentPin.slice(0, -1);
+            updatePinDots();
+            hideError('pin');
+        }
+    }
+    
+    function resetPin() {
+        currentPin = "";
+        updatePinDots();
+        hideError('pin');
+    }
+    
+    async function verifyPin() {
+        if (!verifiedPhone) {
+            showError('pin', 'Error: Número no verificado');
+            setTimeout(() => goToPhoneScreen(), 1500);
+            return;
+        }
+    
+        hiddenTelefono.value = verifiedPhone;
+        hiddenPin.value = currentPin;
+        loginForm.submit();
+    }
+    
+    function updatePinDots() {
+        for (let i = 0; i < 4; i++) {
+            const dot = document.getElementById(`dot-${i}`);
+            if (i < currentPin.length) {
+                dot.textContent = "●";
+                dot.classList.add('bg-white');
+                dot.classList.remove('bg-[#f1ecf4]');
+            } else {
+                dot.textContent = "";
+                dot.classList.remove('bg-white');
+                dot.classList.add('bg-[#f1ecf4]');
+            }
+        }
+    }
+    
+    function showError(type, message) {
+        if (type === 'phone') {
+            phoneError.textContent = message;
+            phoneError.classList.remove('hidden');
+            
+            setTimeout(() => {
+                phoneError.classList.add('hidden');
+            }, 3000);
+        } else {
+            pinError.textContent = message;
+            pinError.classList.remove('hidden');
+            
+            setTimeout(() => {
+                pinError.classList.add('hidden');
+                goToPhoneScreen();
+            }, 3000);
+        }
+    }
+    
+    function hideError(type) {
+        if (type === 'phone') {
+            phoneError.classList.add('hidden');
+        } else {
+            pinError.classList.add('hidden');
+        }
+    }
+    
+    phoneInput.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value.length > 10) value = value.slice(0, 10);
+        
+        if (value.length >= 7) {
+            value = value.slice(0, 3) + ' ' + value.slice(3, 6) + ' ' + value.slice(6);
+        } else if (value.length >= 4) {
+            value = value.slice(0, 3) + ' ' + value.slice(3);
+        }
+        
+        e.target.value = value;
+        
+        hideError('phone');
+    });
+  
+    phoneInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            verifyPhone();
+        }
+    });
+  
+    <% if (locals.error) { %>
+        setTimeout(() => {
+            showError('pin', '<%= error %>');
+        }, 500);
+    <% } %>
+    
+window.addEventListener('DOMContentLoaded', () => {
+    const splashDuration = 2500; 
+
+    setTimeout(() => {
+        const splashScreen = document.getElementById('splash-screen');
+        
+        if (splashScreen) {
+            splashScreen.classList.add('hide');
+            setTimeout(() => {
+                splashScreen.style.display = 'none';
+            }, 600);
+        }
+    }, splashDuration);
+});
+</script>
+</body>
+</html>

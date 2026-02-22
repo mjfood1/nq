@@ -1,0 +1,19 @@
+<div class="nav-wrapper">
+    <nav class="nav-bar shadow-2xl">
+        <a href="/dashboard" class="nav-item <%= currentPage === 'dashboard' ? 'nav-item-active': '' %>">
+            <img src="/assets/icons/<%= currentPage === 'dashboard' ? 'home-selected.svg': 'home.svg' %>" class="w-6 h-6">
+            <span class="nav-text <%= currentPage === 'dashboard' ? 'font-bold': '' %>">Inicio</span>
+        </a>
+        <a href="/movimientos" class="nav-item <%= currentPage === 'movements' ? 'nav-item-active': '' %>">
+            <img src="/assets/icons/<%= currentPage === 'movements' ? 'movements-selected.svg': 'movements.svg' %>" class="w-6 h-6">
+            <span class="nav-text <%= currentPage === 'movements' ? 'font-bold': '' %>">Movimientos</span>
+        </a>
+        <a class="nav-item <%= currentPage === 'services' ? 'nav-item-active': '' %>">
+            <img src="/assets/icons/<%= currentPage === 'services' ? 'closet-selected.svg': 'closet.svg' %>" class="w-6 h-6">
+            <span class="nav-text <%= currentPage === 'services' ? 'font-bold': '' %>">Servicios</span>
+        </a>
+    </nav>
+    <button onclick="openMainModal()" class="main-action-btn shadow-2xl">
+        <img src="/assets/icons/ico-money.svg" class="w-8 h-8 text-white">
+    </button>
+</div>

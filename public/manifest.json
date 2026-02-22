@@ -1,0 +1,25 @@
+{
+  "name": "Nequi Dark",
+  "short_name": "Nequi Dark",
+  "description": "Tu app financiera - Versión demo",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#200020",
+  "theme_color": "#200020",
+  "orientation": "portrait",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/assets/icons/192.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

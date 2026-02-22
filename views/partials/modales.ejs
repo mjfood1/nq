@@ -1,0 +1,322 @@
+<!-- MODAL 1: PRINCIPAL -->
+<div id="modal-main" class="nq-modal-overlay">
+    <div class="nq-fab-list">
+        <div class="nq-item">
+            <span class="nq-label">+ Servicios</span>
+            <button class="nq-btn nq-btn-blue nq-sq">
+                <img src="/assets/icons/services_nq.svg" class="nq-icon"> 
+            </button>
+        </div>
+        <div class="nq-item">
+            <span class="nq-label">Saca</span>
+            <button class="nq-btn nq-btn-pink">
+                <img src="/assets/icons/cashout.svg" class="nq-icon">
+            </button>
+        </div>
+        <div class="nq-item">
+            <span class="nq-label">Pide</span>
+            <button class="nq-btn nq-btn-pink">
+                <img src="/assets/icons/request.svg" class="nq-icon">
+            </button>
+        </div>
+        <div class="nq-item" onclick="openSendModal()">
+            <span class="nq-label">Envía</span>
+            <button class="nq-btn nq-btn-pink">
+                <img src="/assets/icons/send.svg" class="nq-icon">
+            </button>
+        </div>
+        <div class="nq-item">
+            <span class="nq-label">Código QR</span>
+            <button class="nq-btn nq-btn-pink">
+                <img src="/assets/icons/qr.svg" class="nq-icon">
+            </button>
+        </div>
+        <div class="nq-item">
+            <span class="nq-label">Recarga Nequi</span>
+            <button class="nq-btn nq-btn-pink">
+                <img src="/assets/icons/cashin.svg" class="nq-icon">
+            </button>
+        </div>
+        <div class="nq-item nq-close-area">
+            <button onclick="closeMainModal()" class="nq-btn-close">
+                <i data-lucide="x" class="nq-icon-dark"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: OPCIONES DE ENVÍO -->
+<div id="modal-send" class="modal-overlay">
+    <div class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div class="modal-header">
+            <div class="flex items-center gap-3">
+                <h3 class="modal-title">Opciones para enviar</h3>
+            </div>
+            <button onclick="closeSendModal()" class="close-btn">
+                <i data-lucide="x" class="font-bold w-6 h-6 mb-14"></i>
+            </button>
+        </div>
+
+        <div class="send-options">
+            <!-- Nequi -->
+            <div class="send-option" onclick="openSendNequi()">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/nequi.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Nequi
+                        </div>
+                        <div class="send-option-sub">
+                            A otro número de Nequi
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+
+            <!-- Bancolombia -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/bancolombia.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Bancolombia
+                        </div>
+                        <div class="send-option-sub">
+                            Cuenta ahorro o corriente
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+
+            <!-- Bre-B -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/keys.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Bre-B
+                        </div>
+                        <div class="send-option-sub">
+                            Envía a llaves de otros bancos
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+
+            <!-- Otros bancos -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/wallet.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Otros bancos
+                        </div>
+                        <div class="send-option-sub">
+                            Envía más de tres millones
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+
+            <!-- Transfiya -->
+            <div class="send-option">
+                <div class="send-option-left">
+                    <div class="send-option-icon">
+                        <img src="/assets/icons/transfi-ya.svg" class="font-bold w-10 h-10">
+                    </div>
+                    <div>
+                        <div class="send-option-title">
+                            Transfiya
+                        </div>
+                        <div class="send-option-sub">
+                            Evoluciona a Bre-B
+                        </div>
+                    </div>
+                </div>
+                <img src="/assets/icons/chevron-right.svg" class="w-5 h-5 send-option-arrow">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: ENVÍO A NEQUI -->
+<div id="nequi-send-view" class="nq-view-overlay">
+    <div class="nq-header-top">
+        <button onclick="closeSendNequi()" class="nq-back-btn">
+            <i data-lucide="arrow-left" class="h-6 w-6"></i>
+        </button>
+        <button class="nq-back-btn">
+            <i data-lucide="chevron-down" class="h-6 w-6"></i>
+        </button>
+    </div>
+
+    <div class="nq-content-wrapper">
+        <h1 class="nq-page-title">Envía plata</h1>
+
+        <form id="send-form" onsubmit="event.preventDefault(); showConfirmModal();">
+            <div class="nq-input-group" id="phone-group">
+                <label for="input-phone">Cel</label>
+                <div class="nq-input-row">
+                    <input type="tel" id="input-phone" placeholder="" maxlength="12" required autocomplete="off">
+                    <img src="/assets/icons/add-contact.svg" class="nq-contact-icon"> 
+                </div>
+            </div>
+            <p id="phone-helper" class="nq-helper-text">Revisa bien el número para enviarle a la persona correcta</p>
+            
+            <div class="nq-input-group">
+                <label for="input-amount">¿Cuánto?</label>
+                <input type="text" id="input-amount" placeholder="" required inputmode="numeric">
+            </div>
+            
+            <div class="nq-input-group">
+                <label for="input-msg">Mensaje</label>
+                <input type="text" id="input-msg" placeholder="">
+            </div>
+            
+            <p class="nq-section-title">Escoge de donde saldrá la plata</p>
+            <div class="nq-source-card">
+                <div class="nq-source-left">
+                    <img src="/assets/icons/available.svg">
+                    <div class="nq-source-info">
+                        <span class="nq-source-label">Disponible</span>
+                        <span id="source-balance" class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
+                    </div>
+                </div>
+                <i data-lucide="chevron-right" class="h-6 w-6"></i>
+            </div>
+            
+            <div class="nq-footer-action">
+                <button type="submit" class="nq-btn-primary">Sigue</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 4: CONFIRM ENVÍO A NEQUI -->
+<div id="nequi-confirm-modal" class="nq-modal-overlay-nq">
+    <div class="nq-bottom-sheet">
+        <div class="nq-sheet-handle"></div>
+        
+        <div class="nq-confirm-header">
+            <h2 class="nq-confirm-title">Confirma el número</h2>
+            <button onclick="closeConfirmModal()" class="nq-close-mini font-semibold">✕</button>
+        </div>
+
+        <div class="nq-confirm-details">
+            <p class="nq-label-pink">Vas a enviar a:</p>
+            <p id="conf-name" class="nq-value-name"></p>
+            
+            <p class="nq-label-pink">Al número de celular:</p>
+            <p id="conf-phone" class="nq-value-dark"></p>
+            
+            <p class="nq-label-pink">¿Cuánto?</p>
+            <p id="conf-amount" class="nq-value-dark"></p>
+
+            <p class="nq-text-gray">La plata saldrá de:</p>
+            <div class="nq-source-card">
+                <div class="nq-source-left">
+                    <img src="/assets/icons/available.svg">
+                    <div class="nq-source-info">
+                        <span class="nq-source-label">Disponible</span>
+                        <span id="source-balance-confirm" class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
+                    </div>
+                </div>
+                <i data-lucide="chevron-right" class="h-6 w-6"></i>
+            </div>
+        </div>
+        <div id="confirm-actions" class="nq-confirm-actions"></div>
+    </div>
+</div>
+
+<!-- Modal para crear nuevo destinatario -->
+<div id="nequi-create-user-modal" class="nq-modal-overlay-nq">
+    <div class="nq-bottom-sheet nq-bottom-sheet-large">
+        <div class="nq-sheet-handle"></div>
+        
+        <div class="nq-confirm-header">
+            <h2 class="nq-confirm-title">Nuevo destinatario</h2>
+            <button onclick="closeCreateUserModal()" class="nq-close-mini font-semibold">✕</button>
+        </div>
+
+        <div class="nq-confirm-details">
+            <p class="nq-label-pink mb-4">El número no está registrado. Ingresa los datos:</p>
+            
+            <form id="create-user-form" class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Número de celular</label>
+                    <input type="text" id="new-user-phone" class="form-control bg-gray-100" readonly>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="form-group">
+                        <label class="form-label">Primer nombre *</label>
+                        <input type="text" id="new-user-nombre" class="form-control" required 
+                               placeholder="" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Segundo nombre</label>
+                        <input type="text" id="new-user-segundoNombre" class="form-control" 
+                               placeholder="Opcional" maxlength="50">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="form-group">
+                        <label class="form-label">Primer apellido *</label>
+                        <input type="text" id="new-user-apellido" class="form-control" required 
+                               placeholder="" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Segundo apellido</label>
+                        <input type="text" id="new-user-segundoApellido" class="form-control" required 
+                               placeholder="" maxlength="50">
+                    </div>
+                </div>
+
+                <!-- PIN 
+                <div class="form-group">
+                    <label class="form-label">PIN de seguridad</label>
+                    <input type="text" class="form-control bg-gray-100" value="" readonly>
+                </div>
+                -->
+
+                <!-- Saldo 
+                <div class="form-group">
+                    <label class="form-label">Saldo inicial</label>
+                    <input type="text" class="form-control bg-gray-100" value="$ 0" readonly>
+                </div>
+                -->
+
+                <!-- Mensaje de la transferencia -->
+                <div class="form-group mt-4 p-3 bg-blue-50 rounded-lg">
+                    <p class="text-sm text-gray-600">Transferencia pendiente:</p>
+                    <p id="pending-amount" class="font-bold text-[#00A884] text-lg"></p>
+                    <p id="pending-message" class="text-sm text-gray-500 italic"></p>
+                </div>
+
+                <!-- Botones de acción -->
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="createNewUser()" 
+                            class="flex-1 bg-[#00A884] text-white py-4 rounded-2xl font-semibold text-lg hover:bg-[#008f6f] transition-colors">
+                        Crear y transferir
+                    </button>
+                    <button type="button" onclick="closeCreateUserModal()" 
+                            class="flex-1 bg-gray-100 text-gray-700 py-4 rounded-2xl font-semibold text-lg hover:bg-gray-200 transition-colors">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

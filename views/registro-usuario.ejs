@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nequi Clon - Panel de Registro</title>
+    <style>
+@font-face {
+    font-family: "Manrope";
+    src: url("/assets/fonts/Manrope-Regular.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: "Manrope";
+    src: url("/assets/fonts/Manrope-Medium.ttf") format("truetype");
+    font-weight: 500;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: "Manrope";
+    src: url("/assets/fonts/Manrope-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+}
+        /* Variables de color (Inspirado en paletas Fintech/Nequi) */
+        :root {
+            --bg-body: #f4f6f9;
+            --bg-card: #ffffff;
+            --primary: #da0081; /* Rosa vibrante */
+            --primary-hover: #b3006a;
+            --text-dark: #1a1a2e;
+            --text-muted: #6c757d;
+            --border-color: #e2e8f0;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --error-bg: #fee2e2;
+            --error-text: #991b1b;
+        }
+
+        /* Reset y configuración base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Manrope", sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: radial-gradient(circle at top right, #fce4ec 0%, #f4f6f9 40%);
+            min-height: 90vh;
+            color: var(--text-dark);
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Navegación */
+        .nav {
+            background: var(--bg-card);
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .nav h2 {
+            font-size: 1.25rem;
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        /* Alertas */
+        .alert {
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+        }
+
+        .alert-success {
+            background: var(--success-bg);
+            color: var(--success-text);
+            border-left: 4px solid #22c55e;
+        }
+
+        .alert-error {
+            background: var(--error-bg);
+            color: var(--error-text);
+            border-left: 4px solid #ef4444;
+        }
+
+        /* Tarjeta del Formulario */
+        .form-card {
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-header h3 {
+            font-size: 1.5rem;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+        }
+
+        .form-header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Elementos del Formulario */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background-color: #fafafa;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(218, 0, 129, 0.1);
+        }
+
+        /* Botones */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(218, 0, 129, 0.2);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-hover);
+            color: white;
+        }
+
+        /* Responsividad */
+        @media (max-width: 600px) {
+            .nav {
+                flex-direction: column;
+                text-align: center;
+            }
+            .nav-links {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+            .form-card {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <% if (locals.error) { %>
+            <div class="alert alert-error">
+                <strong>Error: </strong> &nbsp; <%= error %>
+            </div>
+        <% } %>
+        <% if (locals.success) { %>
+            <div class="alert alert-success">
+                <strong>¡Éxito! </strong> &nbsp; <%= success %>
+            </div>
+        <% } %>
+
+        <nav class="nav">
+            <div class="brand">
+                <h2>Panel Administrativo</h2>
+            </div>
+            <div class="nav-links">
+                <a href="/dashboard">Inicio</a>
+                <a href="/movimientos">Movimientos</a>
+                <a href="/logout" class="btn btn-danger">Salir</a>
+            </div>
+        </nav>
+
+        <div class="form-card">
+            <div class="form-header">
+                <h3>Crear Usuario</h3>
+                <p>Ingresa los datos para registrar un nuevo cliente</p>
+            </div>
+
+            <form action="/admin/registro" method="POST">
+                <div class="form-group">
+                    <label class="form-label" for="nombre">Primer Nombre</label>
+                    <input type="text" id="nombre" name="nombre" class="form-control" required placeholder="">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="segundoNombre">Segundo Nombre</label>
+                    <input type="text" id="segundoNombre" name="segundoNombre" class="form-control" placeholder="">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="apellido">Primer Apellido</label>
+                    <input type="text" id="apellido" name="apellido" class="form-control" required placeholder="">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="segundoApellido">Segundo Apellido</label>
+                    <input type="text" id="segundoApellido" name="segundoApellido" class="form-control" placeholder="">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="telefono">Número de celular</label>
+                    <input type="tel" id="telefono" name="telefono" class="form-control" required placeholder="">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="pin">PIN de seguridad (4 dígitos)</label>
+                    <input type="password" id="pin" name="pin" class="form-control" maxlength="4" pattern="\d{4}" placeholder="••••">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="saldoInicial">Saldo inicial ($)</label>
+                    <input type="number" id="saldoInicial" name="saldoInicial" class="form-control" value="0" min="0" step="1000">
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Registrar Usuario</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

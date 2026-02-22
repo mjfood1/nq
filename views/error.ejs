@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+
+<div style="max-width: 500px; margin: 100px auto; background: white; padding: 40px; border-radius: 20px; text-align: center;">
+    <div style="font-size: 60px; color: #dc3545; margin-bottom: 20px;">⚠️</div>
+    <h2 style="color: #333; margin-bottom: 20px;">¡Ups! Algo salió mal</h2>
+    <p style="color: #666; margin-bottom: 30px; line-height: 1.6;">
+        <%= error || 'Ha ocurrido un error inesperado. Por favor intenta de nuevo.' %>
+    </p>
+    <a href="/dashboard" class="btn btn-primary" style="text-decoration: none; display: inline-block;">
+        Volver al inicio
+    </a>
+</div>
+
+<%- include('partials/footer') %>
