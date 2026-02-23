@@ -5,6 +5,7 @@ const moment = require('moment-timezone');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const router = express.Router();
+moment.locale('es');
 
 router.get('/dashboard', async (req, res) => {
     try {
