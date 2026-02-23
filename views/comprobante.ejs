@@ -35,7 +35,7 @@
     :root {
       --bg-color: #fcf9fa;
       --ticket-bg: #ffffff;
-      --text-color: #200020;
+      --text-color: #240030;
     }
     body {
       background-color: var(--bg-color);
@@ -503,7 +503,7 @@
             </div>
             <div class="detail-item">
               <span class="detail-label">Número Nequi</span>
-              <span id="main-numero" class="detail-value"><%= comprobante.receptorTelefono %></span>
+              <span id="main-numero" class="detail-value"><%= comprobante.receptorTelefono.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') %></span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Fecha</span>
