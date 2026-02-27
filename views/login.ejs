@@ -5,7 +5,7 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
         :root {
-            --nequi-dark: #200020;
+            --nequi-dark: #240030;
             --nequi-magenta: #E10075;
             --nequi-light-purple: #351a35;
         }
@@ -266,6 +266,7 @@
 }
 
     </style>
+    <link rel="stylesheet" href="/css/loader.css">
 </head>
 <body>
     <div class="app-container">
@@ -300,7 +301,6 @@
                 <div id="phone-error" class="error-message hidden"></div>
             </div>
 
-            <!-- Formulario (FIJO ABAJO) -->
             <div class="w-full pb-4">
                 <form id="phoneForm" onsubmit="event.preventDefault(); verifyPhone();">
                     <div class="input-group">
@@ -385,26 +385,25 @@
         </section>
     </div>
     
-<div id="splash-screen" class="splash-container">
-    <div class="splash-content">
-        <div class="logo-wrapper">
-            <div class="ripple-1"></div>
-            <div class="ripple-2"></div>
-            <div class="app-icon">
-                <span class="icon-letter">N</span>
-            </div>
-        </div>
-        
-        <h1 class="app-name">Nequi Dark</h1>
-        
-        <div class="loading-dots">
-            <div class="dot"></div>
-            <div class="dot"></div>
-            <div class="dot"></div>
-        </div>
+    <div id="splash-screen" class="splash-container">
+      <div class="splash-content">
+          <div class="logo-wrapper">
+              <div class="ripple-1"></div>
+              <div class="ripple-2"></div>
+              <div class="app-icon">
+                  <span class="icon-letter">N</span>
+              </div>
+          </div>
+          
+          <h1 class="app-name">Nequi Dark</h1>
+          
+          <div class="loading-dots">
+              <div class="dot"></div>
+              <div class="dot"></div>
+              <div class="dot"></div>
+          </div>
+      </div>
     </div>
-</div>
-
 
     <!-- Formulario oculto para login tradicional (fallback) -->
     <form id="loginForm" action="/login" method="POST" style="display: none;">
@@ -412,261 +411,327 @@
         <input type="hidden" name="pin" id="hiddenPin">
     </form>
 
-<!-- Prompt de instalación PWA -->
-<div id="installPrompt" class="install-prompt">
-    <div class="install-prompt-header">
-        <div class="install-prompt-icon">N</div>
-        <div>
-            <div class="install-prompt-title">Instala Nequi</div>
-            <div class="install-prompt-text">Accede más rápido desde tu pantalla de inicio</div>
+    <div id="pwa-install-banner" class="hidden fixed bottom-0 left-0 w-full bg-white rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-[100000] p-6 transform transition-transform translate-y-full duration-300">
+        <div class="flex items-center gap-4 mb-4">
+            <div class="w-12 h-12 bg-[#da0081] rounded-xl flex items-center justify-center text-white font-bold text-xl">N</div>
+            <div>
+                <h3 class="font-bold text-lg text-gray-800">Instala la App</h3>
+                <p class="text-sm text-gray-500">Para ver en pantalla completa.</p>
+            </div>
+        </div>
+        <div class="flex gap-3 mt-4">
+            <button id="btn-pwa-cancel" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-2xl font-bold">Ahora no</button>
+            <button id="btn-pwa-install" class="flex-1 bg-[#da0081] text-white py-3 rounded-2xl font-bold">Instalar</button>
         </div>
     </div>
-    <div class="install-prompt-actions">
-        <button class="install-btn install-btn-secondary" onclick="hideInstallPrompt()">Ahora no</button>
-        <button class="install-btn install-btn-primary" onclick="installPWA()">Instalar</button>
+    <div id="pwa-update-toast" class="hidden fixed top-5 left-1/2 transform -translate-x-1/2 w-[90%] bg-gray-900 text-white p-4 rounded-2xl shadow-2xl z-[100000] flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <i data-lucide="refresh-cw" class="w-5 h-5 text-[#da0081]"></i>
+            <p class="text-sm font-medium">Hay una nueva versión disponible</p>
+        </div>
+        <button id="btn-pwa-update" class="text-[#da0081] font-bold text-sm px-3 py-1 bg-white bg-opacity-10 rounded-lg">Actualizar</button>
     </div>
-</div>
 
-  <script>
+    <%- include("partials/loader") %>
+    <script>
       let deferredPrompt;
+      let newWorker;
+      
+      const installBanner = document.getElementById('pwa-install-banner');
+      const btnInstall = document.getElementById('btn-pwa-install');
+      const btnCancelInstall = document.getElementById('btn-pwa-cancel');
+      
+      const updateToast = document.getElementById('pwa-update-toast');
+      const btnUpdate = document.getElementById('btn-pwa-update');
+      
+      if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+              navigator.serviceWorker.register('/sw.js').then(reg => {
+                  console.log('Service Worker registrado');
+                  
+                  if (reg.waiting) {
+                      newWorker = reg.waiting;
+                      mostrarAvisoActualizacion();
+                  }
+                  
+                  reg.addEventListener('updatefound', () => {
+                      newWorker = reg.installing;
+                      newWorker.addEventListener('statechange', () => {
+                          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                              mostrarAvisoActualizacion();
+                          }
+                      });
+                  });
+              });
+          });
+          
+          let refreshing = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (!refreshing) {
+                  window.location.reload();
+                  refreshing = true;
+              }
+          });
+      }
       
       window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
           deferredPrompt = e;
           
           setTimeout(() => {
-              if (!window.matchMedia('(display-mode: standalone)').matches && 
-                  !window.navigator.standalone) {
-                  showInstallPrompt();
-              }
-          }, 30000);
+              installBanner.classList.remove('hidden');
+              setTimeout(() => installBanner.classList.remove('translate-y-full'), 50);
+          }, 3000);
       });
       
-      function showInstallPrompt() {
-          document.getElementById('installPrompt').classList.add('show');
+      if (btnInstall) {
+          btnInstall.addEventListener('click', async () => {
+              installBanner.classList.add('translate-y-full');
+              setTimeout(() => installBanner.classList.add('hidden'), 300);
+              
+              if (deferredPrompt) {
+                  deferredPrompt.prompt();
+                  const { outcome } = await deferredPrompt.userChoice;
+                  console.log(`El usuario ${outcome === 'accepted' ? 'aceptó' : 'rechazó'} la instalación`);
+                  deferredPrompt = null;
+              }
+          });
       }
       
-      function hideInstallPrompt() {
-          document.getElementById('installPrompt').classList.remove('show');
+      if (btnCancelInstall) {
+          btnCancelInstall.addEventListener('click', () => {
+              installBanner.classList.add('translate-y-full');
+              setTimeout(() => installBanner.classList.add('hidden'), 300);
+          });
       }
       
-      async function installPWA() {
-          if (!deferredPrompt) return;
+      function mostrarAvisoActualizacion() {
+          updateToast.classList.remove('hidden');
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+      
+      if (btnUpdate) {
+          btnUpdate.addEventListener('click', () => {
+              if (newWorker) {
+                  newWorker.postMessage('SKIP_WAITING');
+              }
+          });
+      }
+      
+    </script>
+    <script>
+      lucide.createIcons();
+      
+      let currentPin = "";
+      let verifiedPhone = "";
+      const phoneScreen = document.getElementById('screen-phone');
+      const pinScreen = document.getElementById('screen-pin');
+      const btnEntra = document.getElementById('btn-entra');
+      const btnText = document.getElementById('btn-text');
+      const btnLoader = document.getElementById('btn-loader');
+      const phoneInput = document.getElementById('phone-input');
+      const phoneError = document.getElementById('phone-error');
+      const pinError = document.getElementById('pin-error');
+      const hiddenTelefono = document.getElementById('hiddenTelefono');
+      const hiddenPin = document.getElementById('hiddenPin');
+      const loginForm = document.getElementById('loginForm');
+      
+      phoneScreen.classList.remove('screen-hidden-left');
+      pinScreen.classList.add('screen-hidden-right');
+      resetPin();
+      hideError('phone');
+      hideError('pin');
+      
+      async function verifyPhone() {
+          const phone = phoneInput.value.replace(/\s/g, '');
           
-          deferredPrompt.prompt();
-          const { outcome } = await deferredPrompt.userChoice;
-          
-          if (outcome === 'accepted') {
-              console.log('Usuario aceptó la instalación');
+          if (!phone || phone.length < 10) {
+              showError('phone', 'Ingresa un número de teléfono válido (10 dígitos)');
+              return;
           }
           
-          deferredPrompt = null;
-          hideInstallPrompt();
+          localStorage.setItem('savedPhone', phone);
+          
+          btnText.classList.add('hidden');
+          btnLoader.classList.remove('hidden');
+          btnEntra.disabled = true;
+          hideError('phone');
+      
+          try {
+              const response = await fetch('/buscar-usuario', {
+                  method: 'POST',
+                  headers: {
+                      'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({ telefono: phone })
+              });
+      
+              const data = await response.json();
+      
+              if (data.success) {
+                  verifiedPhone = phone;
+                  
+                  phoneScreen.classList.add('screen-hidden-left');
+                  pinScreen.classList.remove('screen-hidden-right');
+                  resetPin();
+                  hideError('pin');
+                  
+                  setTimeout(() => {
+                      btnText.classList.remove('hidden');
+                      btnLoader.classList.add('hidden');
+                      btnEntra.disabled = false;
+                  }, 400);
+              } else {
+                  showError('phone', 'Número no registrado en Nequi');
+                  btnText.classList.remove('hidden');
+                  btnLoader.classList.add('hidden');
+                  btnEntra.disabled = false;
+              }
+          } catch (error) {
+              console.error('Error:', error);
+              showError('phone', 'Error de conexión');
+              btnText.classList.remove('hidden');
+              btnLoader.classList.add('hidden');
+              btnEntra.disabled = false;
+          }
       }
+      
+      function goToPhoneScreen() {
+          pinScreen.classList.add('screen-hidden-right');
+          phoneScreen.classList.remove('screen-hidden-left');
+          resetPin();
+          hideError('pin');
+          verifiedPhone = "";
+      }
+      
+      function typePin(num) {
+          if (currentPin.length < 4) {
+              currentPin += num;
+              updatePinDots();
+              if (currentPin.length === 4) {
+                  verifyPin();
+              }
+          }
+      }
+      
+      function deletePin() {
+          if (currentPin.length > 0) {
+              currentPin = currentPin.slice(0, -1);
+              updatePinDots();
+              hideError('pin');
+          }
+      }
+      
+      function resetPin() {
+          currentPin = "";
+          updatePinDots();
+          hideError('pin');
+      }
+      
+      async function verifyPin() {
+          if (!verifiedPhone) {
+              showError('pin', 'Error: Número no verificado');
+              setTimeout(() => goToPhoneScreen(), 1500);
+              return;
+          }
+      
+          hiddenTelefono.value = verifiedPhone;
+          hiddenPin.value = currentPin;
+          mostrarLoaderGlobal();
+          setTimeout(() => {
+            loginForm.submit();
+          }, 2000);
+      }
+      
+      function updatePinDots() {
+          for (let i = 0; i < 4; i++) {
+              const dot = document.getElementById(`dot-${i}`);
+              if (i < currentPin.length) {
+                  dot.textContent = "●";
+                  dot.classList.add('bg-white');
+                  dot.classList.remove('bg-[#f1ecf4]');
+              } else {
+                  dot.textContent = "";
+                  dot.classList.remove('bg-white');
+                  dot.classList.add('bg-[#f1ecf4]');
+              }
+          }
+      }
+      
+      function showError(type, message) {
+          if (type === 'phone') {
+              phoneError.textContent = message;
+              phoneError.classList.remove('hidden');
+              
+              setTimeout(() => {
+                  phoneError.classList.add('hidden');
+              }, 3000);
+          } else {
+              pinError.textContent = message;
+              pinError.classList.remove('hidden');
+              
+              setTimeout(() => {
+                  pinError.classList.add('hidden');
+                  goToPhoneScreen();
+              }, 3000);
+          }
+      }
+      
+      function hideError(type) {
+          if (type === 'phone') {
+              phoneError.classList.add('hidden');
+          } else {
+              pinError.classList.add('hidden');
+          }
+      }
+      
+      phoneInput.addEventListener('input', function(e) {
+          let value = e.target.value.replace(/\D/g, '');
+          if (value.length > 10) value = value.slice(0, 10);
+          
+          if (value.length >= 7) {
+              value = value.slice(0, 3) + ' ' + value.slice(3, 6) + ' ' + value.slice(6);
+          } else if (value.length >= 4) {
+              value = value.slice(0, 3) + ' ' + value.slice(3);
+          }
+          
+          e.target.value = value;
+          
+          hideError('phone');
+      });
+    
+      phoneInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') {
+              e.preventDefault();
+              verifyPhone();
+          }
+      });
+    
+      <% if (locals.error) { %>
+          setTimeout(() => {
+              showError('pin', '<%= error %>');
+          }, 500);
+      <% } %>
+      
+      window.addEventListener('DOMContentLoaded', () => {
+          const savedPhone = localStorage.getItem('savedPhone');
+          if (savedPhone) {
+              phoneInput.value = savedPhone.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');;
+          }
+          
+          const splashDuration = 2500;
+          
+          setTimeout(() => {
+              const splashScreen = document.getElementById('splash-screen');
+              
+              if (splashScreen) {
+                  splashScreen.classList.add('hide');
+                  setTimeout(() => {
+                      splashScreen.style.display = 'none';
+                  }, 600);
+              }
+          }, splashDuration);
+      });
   </script>
-  <script>
-    lucide.createIcons();
-    
-    let currentPin = "";
-    let verifiedPhone = "";
-    const phoneScreen = document.getElementById('screen-phone');
-    const pinScreen = document.getElementById('screen-pin');
-    const btnEntra = document.getElementById('btn-entra');
-    const btnText = document.getElementById('btn-text');
-    const btnLoader = document.getElementById('btn-loader');
-    const phoneInput = document.getElementById('phone-input');
-    const phoneError = document.getElementById('phone-error');
-    const pinError = document.getElementById('pin-error');
-    const hiddenTelefono = document.getElementById('hiddenTelefono');
-    const hiddenPin = document.getElementById('hiddenPin');
-    const loginForm = document.getElementById('loginForm');
-    
-    phoneScreen.classList.remove('screen-hidden-left');
-    pinScreen.classList.add('screen-hidden-right');
-    resetPin();
-    hideError('phone');
-    hideError('pin');
-    
-    async function verifyPhone() {
-        const phone = phoneInput.value.replace(/\s/g, '');
-        
-        if (!phone || phone.length < 10) {
-            showError('phone', 'Ingresa un número de teléfono válido (10 dígitos)');
-            return;
-        }
-    
-        btnText.classList.add('hidden');
-        btnLoader.classList.remove('hidden');
-        btnEntra.disabled = true;
-        hideError('phone');
-    
-        try {
-            const response = await fetch('/buscar-usuario', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ telefono: phone })
-            });
-    
-            const data = await response.json();
-    
-            if (data.success) {
-                verifiedPhone = phone;
-                
-                phoneScreen.classList.add('screen-hidden-left');
-                pinScreen.classList.remove('screen-hidden-right');
-                resetPin();
-                hideError('pin');
-                
-                setTimeout(() => {
-                    btnText.classList.remove('hidden');
-                    btnLoader.classList.add('hidden');
-                    btnEntra.disabled = false;
-                }, 400);
-            } else {
-                showError('phone', 'Número no registrado en Nequi');
-                btnText.classList.remove('hidden');
-                btnLoader.classList.add('hidden');
-                btnEntra.disabled = false;
-            }
-        } catch (error) {
-            console.error('Error:', error);
-            showError('phone', 'Error de conexión');
-            btnText.classList.remove('hidden');
-            btnLoader.classList.add('hidden');
-            btnEntra.disabled = false;
-        }
-    }
-    
-    function goToPhoneScreen() {
-        pinScreen.classList.add('screen-hidden-right');
-        phoneScreen.classList.remove('screen-hidden-left');
-        resetPin();
-        hideError('pin');
-        verifiedPhone = "";
-    }
-    
-    function typePin(num) {
-        if (currentPin.length < 4) {
-            currentPin += num;
-            updatePinDots();
-            if (currentPin.length === 4) {
-                verifyPin();
-            }
-        }
-    }
-    
-    function deletePin() {
-        if (currentPin.length > 0) {
-            currentPin = currentPin.slice(0, -1);
-            updatePinDots();
-            hideError('pin');
-        }
-    }
-    
-    function resetPin() {
-        currentPin = "";
-        updatePinDots();
-        hideError('pin');
-    }
-    
-    async function verifyPin() {
-        if (!verifiedPhone) {
-            showError('pin', 'Error: Número no verificado');
-            setTimeout(() => goToPhoneScreen(), 1500);
-            return;
-        }
-    
-        hiddenTelefono.value = verifiedPhone;
-        hiddenPin.value = currentPin;
-        loginForm.submit();
-    }
-    
-    function updatePinDots() {
-        for (let i = 0; i < 4; i++) {
-            const dot = document.getElementById(`dot-${i}`);
-            if (i < currentPin.length) {
-                dot.textContent = "●";
-                dot.classList.add('bg-white');
-                dot.classList.remove('bg-[#f1ecf4]');
-            } else {
-                dot.textContent = "";
-                dot.classList.remove('bg-white');
-                dot.classList.add('bg-[#f1ecf4]');
-            }
-        }
-    }
-    
-    function showError(type, message) {
-        if (type === 'phone') {
-            phoneError.textContent = message;
-            phoneError.classList.remove('hidden');
-            
-            setTimeout(() => {
-                phoneError.classList.add('hidden');
-            }, 3000);
-        } else {
-            pinError.textContent = message;
-            pinError.classList.remove('hidden');
-            
-            setTimeout(() => {
-                pinError.classList.add('hidden');
-                goToPhoneScreen();
-            }, 3000);
-        }
-    }
-    
-    function hideError(type) {
-        if (type === 'phone') {
-            phoneError.classList.add('hidden');
-        } else {
-            pinError.classList.add('hidden');
-        }
-    }
-    
-    phoneInput.addEventListener('input', function(e) {
-        let value = e.target.value.replace(/\D/g, '');
-        if (value.length > 10) value = value.slice(0, 10);
-        
-        if (value.length >= 7) {
-            value = value.slice(0, 3) + ' ' + value.slice(3, 6) + ' ' + value.slice(6);
-        } else if (value.length >= 4) {
-            value = value.slice(0, 3) + ' ' + value.slice(3);
-        }
-        
-        e.target.value = value;
-        
-        hideError('phone');
-    });
-  
-    phoneInput.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            verifyPhone();
-        }
-    });
-  
-    <% if (locals.error) { %>
-        setTimeout(() => {
-            showError('pin', '<%= error %>');
-        }, 500);
-    <% } %>
-    
-window.addEventListener('DOMContentLoaded', () => {
-    const splashDuration = 2500; 
-
-    setTimeout(() => {
-        const splashScreen = document.getElementById('splash-screen');
-        
-        if (splashScreen) {
-            splashScreen.classList.add('hide');
-            setTimeout(() => {
-                splashScreen.style.display = 'none';
-            }, 600);
-        }
-    }, splashDuration);
-});
-</script>
 </body>
 </html>

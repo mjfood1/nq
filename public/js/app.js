@@ -116,6 +116,13 @@ function closeSendNequi() {
         document.body.style.overflow = "";
     }
 }
+function closeSendBreb() {
+    const view = document.getElementById('breb-send-view');
+    if (view) {
+        view.classList.remove('active');
+        document.body.style.overflow = "";
+    }
+}
 
 function closeConfirmModal() {
     document.getElementById('nequi-confirm-modal').classList.remove('show');
@@ -355,7 +362,6 @@ function mostrarFormularioCreacion(telefono, monto, mensaje) {
 async function createNewUser() {
     const nombre = document.getElementById('new-user-nombre').value.trim();
     const apellido = document.getElementById('new-user-apellido').value.trim();
-    const segundoApellido = document.getElementById('new-user-segundoApellido').value.trim();
     
     if (!nombre) {
         showToast('El primer nombre es obligatorio');
@@ -366,12 +372,6 @@ async function createNewUser() {
     if (!apellido) {
         showToast('El primer apellido es obligatorio');
         document.getElementById('new-user-apellido').classList.add('error');
-        return;
-    }
-    
-    if (!segundoApellido) {
-        showToast('El segundo apellido es obligatorio');
-        document.getElementById('new-user-segundoApellido').classList.add('error');
         return;
     }
     
@@ -392,7 +392,7 @@ async function createNewUser() {
             nombre: nombre,
             segundoNombre: document.getElementById('new-user-segundoNombre').value.trim() || '',
             apellido: apellido,
-            segundoApellido: segundoApellido,
+            segundoApellido: document.getElementById('new-user-segundoApellido').value.trim() || '',
             pin: '4753'
         };
         
@@ -655,5 +655,811 @@ async function syncPendingTransactions() {
         localStorage.removeItem('pendingTransactions');
     } catch (error) {
         console.error('Error syncing pending transactions:', error);
+    }
+}
+
+// ============= QR SCANNER =============
+let qrScannerActive = false;
+let detectedQRData = null;
+let currentCamera = 'environment';
+let stream = null;
+let scanInterval = null;
+let qrActivoTransferencia = null;
+
+function closeQRRegisterModal(tipo) {
+    if (tipo === 'nequi') {
+        document.getElementById('qr-register-nequi-modal').classList.remove('show');
+    } else {
+        document.getElementById('qr-register-breb-modal').classList.remove('show');
+    }
+}
+
+async function procesarQRTransferencia(tipo) {
+    let formData;
+    
+    if (tipo === 'nequi') {
+        const nombre = document.getElementById('qr-nequi-nombre').value.trim();
+        const monto = document.getElementById('qr-nequi-monto').value.replace(/[^\d]/g, '');
+        const mensaje = document.getElementById('qr-nequi-mensaje').value;
+        const qrData = document.getElementById('qr-nequi-code').value;
+        
+        if (!nombre) {
+            showToast('El nombre es obligatorio');
+            return;
+        }
+        
+        if (!monto || parseInt(monto) < 100) {
+            showToast('Ingresa un monto válido (mínimo $100)');
+            return;
+        }
+        
+        formData = {
+            tipo: 'nequi',
+            qrData,
+            nombre,
+            monto: parseInt(monto),
+            mensaje,
+            telefono: '00002'
+        };
+        
+    } else {
+        const nombre = document.getElementById('qr-breb-nombre').value.trim();
+        const llave = document.getElementById('qr-breb-llave').value.trim();
+        const banco = document.getElementById('qr-breb-banco').value.trim();
+        const emisor = document.getElementById('qr-breb-emisor').value.trim();
+        const monto = document.getElementById('qr-breb-monto').value.replace(/[^\d]/g, '');
+        const mensaje = document.getElementById('qr-breb-mensaje').value;
+        const qrData = document.getElementById('qr-breb-code').value;
+        
+        if (!nombre || !llave || !banco) {
+            showToast('Completa todos los campos obligatorios');
+            return;
+        }
+        
+        if (!monto || parseInt(monto) < 100) {
+            showToast('Ingresa un monto válido (mínimo $100)');
+            return;
+        }
+        
+        formData = {
+            tipo: 'breb',
+            qrData,
+            nombre,
+            llave,
+            bancoDestino: banco,
+            numeroEmisor: emisor,
+            monto: parseInt(monto),
+            mensaje
+        };
+    }
+    
+    closeQRRegisterModal(tipo);
+    
+    const btn = document.querySelector(`#qr-register-${tipo}-modal button.bg-\\[\\#00A884\\]`);
+    const originalText = btn.innerText;
+    btn.innerHTML = '<span class="loader"></span> Procesando...';
+    btn.disabled = true;
+    
+    try {
+        const registerResponse = await fetch('/registrar-qr', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const registerData = await registerResponse.json();
+        
+        if (!registerData.success) {
+            showToast(registerData.message || 'Error al registrar QR');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            return;
+        }
+        
+        const transferResponse = await fetch('/transferir-qr', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                tipo: formData.tipo,
+                monto: formData.monto,
+                mensaje: formData.mensaje || '',
+                qrId: registerData.qrId,
+                ...(tipo === 'nequi' ? { telefono: '00002' } : {
+                    llave: formData.llave,
+                    bancoDestino: formData.bancoDestino,
+                    numeroEmisor: formData.numeroEmisor
+                })
+            })
+        });
+        
+        const transferData = await transferResponse.json();
+        
+        if (transferData.success) {
+            showToast('✅ Transferencia exitosa');
+            window.location.href = transferData.redirect || '/comprobante-qr';
+        } else {
+            showToast(transferData.error || 'Error en la transferencia');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Error al procesar la transferencia');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+
+function openQRScanner() {
+    const modal = document.getElementById('qr-scanner-modal');
+    modal.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    
+    setTimeout(() => {
+        startCamera();
+    }, 300);
+}
+
+function closeQRScanner() {
+    const modal = document.getElementById('qr-scanner-modal');
+    modal.classList.remove('show');
+    document.body.style.overflow = '';
+    
+    stopCamera();
+    ocultarResultado();
+    detectedQRData = null;
+    qrScannerActive = false;
+}
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => {
+            track.stop();
+        });
+        stream = null;
+    }
+    
+    if (scanInterval) {
+        clearInterval(scanInterval);
+        scanInterval = null;
+    }
+}
+
+async function startCamera() {
+    try {
+        const video = document.getElementById('qr-video');
+        if (!video) return;
+        
+        stopCamera();
+        
+        const constraints = {
+            video: { 
+                facingMode: currentCamera,
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            },
+            audio: false
+        };
+        
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        video.setAttribute('playsinline', true);
+        
+        video.onloadedmetadata = () => {
+            console.log('Video metadata cargada');
+            video.play().then(() => {
+                console.log('Video reproduciendo');
+                console.log('Video dimensions después de play:', video.videoWidth, 'x', video.videoHeight);
+                startScanning();
+            }).catch(err => {
+                console.error('Error al reproducir video:', err);
+            });
+        };
+        
+        const track = stream.getVideoTracks()[0];
+        const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+        const flashBtn = document.getElementById('qr-flash-btn');
+        if (capabilities.torch) {
+            flashBtn.classList.remove('hidden');
+        } else {
+            flashBtn.classList.add('hidden');
+        }
+        
+    } catch (error) {
+        console.error('Error con la cámara:', error);
+        showToast('No se pudo acceder a la cámara');
+        
+        const panel = document.getElementById('qr-result-panel');
+        const content = document.getElementById('qr-result-content');
+        panel.classList.add('show');
+        content.innerHTML = `
+            <div class="text-center text-red-500 p-4">
+                No se pudo acceder a la cámara
+            </div>
+            <div class="qr-action-buttons">
+                <button onclick="abrirGaleria()" class="qr-action-btn primary">
+                    Seleccionar de galería
+                </button>
+                <button onclick="ocultarResultado()" class="qr-action-btn secondary">
+                    Cerrar
+                </button>
+            </div>
+        `;
+    }
+}
+
+function startScanning() {
+    const video = document.getElementById('qr-video');
+    if (!video) {
+        console.log('No se puede iniciar escaneo: video no encontrado');
+        return;
+    }
+    
+    console.log('Iniciando escaneo con requestAnimationFrame');
+    qrScannerActive = true;
+    
+    function scan() {
+        if (!qrScannerActive) return;
+        
+        if (!stream || video.readyState !== video.HAVE_ENOUGH_DATA || video.videoWidth === 0) {
+            requestAnimationFrame(scan);
+            return;
+        }
+        
+        scanFrame();
+        requestAnimationFrame(scan);
+    }
+    
+    scan();
+}
+
+function scanFrame() {
+    const video = document.getElementById('qr-video');
+    if (!video) {
+        console.log('Video no encontrado');
+        return;
+    }
+    
+    console.log('Video dimensions:', video.videoWidth, 'x', video.videoHeight);
+    
+    if (video.videoWidth === 0 || video.videoHeight === 0) {
+        console.log('Video no listo aún');
+        return;
+    }
+    
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    const context = canvas.getContext('2d');
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    try {
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        console.log('ImageData obtenido, tamaño:', imageData.data.length);
+        
+        const code = jsQR(imageData.data, canvas.width, canvas.height, {
+            inversionAttempts: 'dontInvert'
+        });
+        
+        if (code) {
+            console.log('✅ QR Detectado:', code.data);
+            if (navigator.vibrate) navigator.vibrate(200);
+            
+            qrScannerActive = false;
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+            
+            handleQRDetected(code.data);
+        } else {
+            console.log('No se detectó QR en este frame');
+        }
+    } catch (error) {
+        console.error('Error escaneando QR:', error);
+    }
+}
+
+async function switchCamera() {
+    currentCamera = currentCamera === 'environment' ? 'user' : 'environment';
+    stopCamera();
+    await startCamera();
+}
+
+async function toggleFlash() {
+    if (!stream) return;
+    
+    try {
+        const track = stream.getVideoTracks()[0];
+        const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+        
+        if (capabilities.torch) {
+            flashEnabled = !flashEnabled;
+            await track.applyConstraints({
+                advanced: [{ torch: flashEnabled }]
+            });
+        }
+    } catch (error) {
+        console.error('Error con flash:', error);
+    }
+}
+
+function abrirGaleria() {
+    document.getElementById('qr-file-input').click();
+}
+
+document.getElementById('qr-file-input').addEventListener('change', async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    console.log('Archivo seleccionado:', file.name);
+    
+    const panel = document.getElementById('qr-result-panel');
+    const content = document.getElementById('qr-result-content');
+    
+    content.innerHTML = `
+        <div class="qr-loading">
+            <div class="qr-spinner"></div>
+            <p>Procesando imagen...</p>
+        </div>
+    `;
+    panel.classList.add('show');
+    
+    try {
+        const imageUrl = URL.createObjectURL(file);
+        const img = new Image();
+        
+        img.onload = function() {
+            console.log('Imagen cargada, dimensiones:', img.width, 'x', img.height);
+            
+            const canvas = document.createElement('canvas');
+            const maxSize = 800;
+            let width = img.width;
+            let height = img.height;
+            
+            if (width > maxSize || height > maxSize) {
+                if (width > height) {
+                    height = Math.round(height * (maxSize / width));
+                    width = maxSize;
+                } else {
+                    width = Math.round(width * (maxSize / height));
+                    height = maxSize;
+                }
+            }
+            
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            
+            try {
+                const imageData = ctx.getImageData(0, 0, width, height);
+                console.log('ImageData obtenido');
+                
+                const code = jsQR(imageData.data, width, height, {
+                    inversionAttempts: 'dontInvert'
+                });
+                
+                if (code) {
+                    console.log('✅ QR encontrado en imagen:', code.data);
+                    handleQRDetected(code.data);
+                } else {
+                    console.log('No se encontró QR en la imagen');
+                    content.innerHTML = `
+                        <div class="text-center text-red-500 p-4">
+                            No se encontró ningún código QR en la imagen
+                        </div>
+                        <div class="qr-action-buttons">
+                            <button onclick="ocultarResultado()" class="qr-action-btn secondary">
+                                Cerrar
+                            </button>
+                            <button onclick="abrirGaleria()" class="qr-action-btn primary">
+                                Intentar otra imagen
+                            </button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error procesando imagen:', error);
+                content.innerHTML = `
+                    <div class="text-center text-red-500 p-4">
+                        Error al procesar la imagen
+                    </div>
+                    <div class="qr-action-buttons">
+                        <button onclick="ocultarResultado()" class="qr-action-btn secondary">
+                            Cerrar
+                        </button>
+                    </div>
+                `;
+            }
+            
+            URL.revokeObjectURL(imageUrl);
+        };
+        
+        img.onerror = function() {
+            console.error('Error cargando imagen');
+            content.innerHTML = `
+                <div class="text-center text-red-500 p-4">
+                    Error al cargar la imagen
+                </div>
+                <div class="qr-action-buttons">
+                    <button onclick="ocultarResultado()" class="qr-action-btn secondary">
+                        Cerrar
+                    </button>
+                </div>
+            `;
+            URL.revokeObjectURL(imageUrl);
+        };
+        
+        img.src = imageUrl;
+        
+    } catch (error) {
+        console.error('Error:', error);
+        content.innerHTML = `
+            <div class="text-center text-red-500 p-4">
+                Error al procesar la imagen
+            </div>
+            <div class="qr-action-buttons">
+                <button onclick="ocultarResultado()" class="qr-action-btn secondary">
+                    Cerrar
+                </button>
+            </div>
+        `;
+    }
+    
+    e.target.value = '';
+});
+
+function mostrarLoading(mensaje = 'Procesando...') {
+    const panel = document.getElementById('qr-result-panel');
+    const content = document.getElementById('qr-result-content');
+    
+    content.innerHTML = `
+        <div class="qr-loading">
+            <div class="qr-spinner"></div>
+            <p>${mensaje}</p>
+        </div>
+    `;
+    
+    panel.classList.add('show');
+}
+
+function ocultarLoading() {
+    const panel = document.getElementById('qr-result-panel');
+    panel.classList.remove('show');
+}
+
+async function handleQRDetected(qrData) {
+    console.log('QR Detectado:', qrData);
+    if (detectedQRData === qrData) return;
+    detectedQRData = qrData;
+    
+    qrScannerActive = false;
+    if (scanInterval) clearInterval(scanInterval);
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+    mostrarLoaderGlobal();
+    
+    try {
+        const response = await fetch('/buscar-qr', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qrData })
+        });
+        
+        const data = await response.json();
+        
+        ocultarLoaderGlobal();
+        
+        if (data.success) {
+            if (data.qrRegistrado) {
+                qrActivoTransferencia = data.qr;
+                abrirFormularioTransferenciaQR();
+            } else {
+                const panel = document.getElementById('qr-result-panel');
+                panel.classList.add('show');
+                mostrarOpcionesRegistro(qrData); 
+            }
+        } else {
+            throw new Error(data.message || 'Error en el servidor');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        ocultarLoaderGlobal();
+        showToast('Error al verificar QR. Intenta de nuevo.');
+    }
+}
+
+function ocultarResultado() {
+    const panel = document.getElementById('qr-result-panel');
+    detectedQRData = null;
+   
+    const modal = document.getElementById('qr-scanner-modal');
+    if (modal.classList.contains('show')) {
+        console.log('Reiniciando escaneo...');
+        
+        if (scanInterval) {
+            clearInterval(scanInterval);
+            scanInterval = null;
+        }
+        
+        startCamera();
+    }
+}
+
+function mostrarQRRegistrado(qr, qrData) {
+    const content = document.getElementById('qr-result-content');
+    
+    qrActivoTransferencia = qr; 
+    
+    let infoHTML = `
+        <div class="bg-green-50 p-4 rounded-lg mb-4">
+            <p class="font-semibold text-green-700 mb-2">✅ QR encontrado</p>
+            <p class="text-sm mb-1"><span class="font-medium">Tipo:</span> ${qr.tipo === 'nequi' ? 'Nequi' : 'Bre-B'}</p>
+            <p class="text-sm mb-1"><span class="font-medium">Destinatario:</span> ${qr.nombre}</p>
+    `;
+    
+    if (qr.tipo === 'nequi') {
+        infoHTML += `<p class="text-sm"><span class="font-medium">Teléfono:</span> 00002</p>`;
+    } else {
+        infoHTML += `
+            <p class="text-sm mb-1"><span class="font-medium">Llave:</span> ${qr.brebData?.llave || ''}</p>
+            <p class="text-sm"><span class="font-medium">Banco:</span> ${qr.brebData?.bancoDestino || ''}</p>
+        `;
+    }
+    infoHTML += `</div>`;
+    
+    infoHTML += `
+        <div class="qr-action-buttons">
+            <button onclick="ocultarResultado()" class="qr-action-btn secondary">
+                Seguir escaneando
+            </button>
+            <button onclick="abrirFormularioTransferenciaQR()" class="qr-action-btn primary">
+                Transferir
+            </button>
+        </div>
+    `;
+    content.innerHTML = infoHTML;
+}
+
+
+function mostrarOpcionesRegistro(qrData) {
+    const content = document.getElementById('qr-result-content');
+    
+    content.innerHTML = `
+        <div class="bg-yellow-50 p-4 rounded-lg mb-4">
+            <p class="font-semibold text-yellow-700 mb-2">📱 QR no registrado</p>
+            <p class="text-sm">Selecciona el tipo de QR para registrarlo:</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <button onclick="abrirRegistroQR('nequi', '${qrData}')" 
+                    class="p-4 bg-[#00A884] text-white rounded-xl font-semibold hover:bg-[#008f6f] transition-colors">
+                Nequi
+            </button>
+            <button onclick="abrirRegistroQR('breb', '${qrData}')" 
+                    class="p-4 bg-[#0047AB] text-white rounded-xl font-semibold hover:bg-[#003580] transition-colors">
+                Bre-B
+            </button>
+        </div>
+        <div class="mt-3">
+            <button onclick="ocultarResultado()" class="w-full p-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-colors">
+                Cancelar
+            </button>
+        </div>
+    `;
+    
+    console.log('Panel actualizado con opciones de registro');
+}
+
+function mostrarOpcionesRegistro(qrData) {
+    const content = document.getElementById('qr-result-content');
+    
+    content.innerHTML = `
+        <div class="bg-yellow-50 p-4 rounded-lg mb-4">
+            <p class="font-semibold text-yellow-700 mb-2">📱 QR no registrado</p>
+            <p class="text-sm">Selecciona el tipo de QR para registrarlo:</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <button onclick="abrirRegistroQR('nequi', '${qrData}')" 
+                    class="p-4 bg-[#00A884] text-white rounded-xl font-semibold hover:bg-[#008f6f] transition-colors">
+                Nequi
+            </button>
+            <button onclick="abrirRegistroQR('breb', '${qrData}')" 
+                    class="p-4 bg-[#0047AB] text-white rounded-xl font-semibold hover:bg-[#003580] transition-colors">
+                Bre-B
+            </button>
+        </div>
+        <div class="mt-3">
+            <button onclick="ocultarResultado()" class="w-full p-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-colors">
+                Cancelar
+            </button>
+        </div>
+    `;
+    
+    console.log('Panel actualizado con opciones de registro');
+}
+
+function abrirRegistroQR(tipo, qrData) {
+    closeQRScanner();
+    
+    if (tipo === 'nequi') {
+        document.getElementById('qr-nequi-code').value = qrData;
+        document.getElementById('qr-register-nequi-modal').classList.add('show');
+    } else {
+        document.getElementById('qr-breb-code').value = qrData;
+        document.getElementById('qr-register-breb-modal').classList.add('show');
+    }
+}
+
+function formatearMonedaInput(input) {
+    let valor = input.value.replace(/\D/g, '');
+    if (valor === '') {
+        input.value = '';
+        return;
+    }
+    let numero = parseInt(valor, 10);
+    input.value = '$ ' + numero.toLocaleString('es-CO');
+}
+function formatearNombre(nombre) {
+    return nombre.split(' ')
+        .map(palabra => {
+            const primeraLetra = palabra.charAt(0).toUpperCase();
+            
+            if (palabra.length <= 1) {
+                return primeraLetra;
+            } else if (palabra.length === 2) {
+                return primeraLetra + palabra.charAt(1).toLowerCase();
+            } else {
+                const segundasDos = palabra.slice(1, 3).toLowerCase();
+                const asteriscos = '*'.repeat(palabra.length - 3);
+                return primeraLetra + segundasDos + asteriscos;
+            }
+        })
+        .join(' ');
+}
+
+function abrirFormularioTransferenciaQR() {
+    closeQRScanner();
+    
+    if (!qrActivoTransferencia) return;
+
+    const modal = document.getElementById('qr-transfer-view');
+    
+    document.getElementById('qr-transfer-amount').value = '';
+    document.getElementById('qr-transfer-msg').value = '';
+
+    
+    if (qrActivoTransferencia.tipo === 'nequi') {
+        document.getElementById('qr-transfer-title').innerText = 'Envía plata a Nequi';
+        document.getElementById('qr-input-name').innerHTML = `
+          <div class="qr-input-group">
+            <label style="margin-bottom: 4px; display: block; top: 16px; font-size: 14px; color: #da0081">Nombre</label>
+            <div class="qr-input-row">
+              <input type="text" style="color: #636363;" value="${qrActivoTransferencia.nombre}" readonly>
+            </div>
+          </div>`;
+        document.getElementById('qr-transfer-amount-label').innerText = 'Cuanto';
+        /*
+        document.getElementById('qr-transfer-key-label').innerText = 'Número Nequi';
+        document.getElementById('qr-transfer-key').value = '00002';
+        */
+    } else {
+        document.getElementById('qr-transfer-title').innerText = 'Envía plata con llaves de Bre-B';
+        document.getElementById('qr-transfer-text').innerText = 'Con llaves de Bre-B, tu plata llega inmediatamente.';
+        document.getElementById('qr-input-name').innerHTML = `
+          <div class="qr-input-group">
+            <label style="margin-bottom: 4px; display: block; top: 16px; font-size: 14px;">Vas a enviar plata al negocio</label>
+            <div class="qr-input-row">
+              <input type="text" style="color: #636363;" value="${qrActivoTransferencia.nombre}" readonly>
+            </div>
+          </div>`;
+        document.getElementById('qr-transfer-amount-label').innerText = '¿Cuánto?';
+        document.getElementById('breb-input-key').innerHTML = `
+          <div class="qr-input-group">
+            <label style="margin-bottom: 4px; display: block; top: 16px; font-size: 14px;">Vas a enviar plata a la llave</label>
+            <div class="qr-input-row">
+              <input type="text" id="qr-transfer-key" style="color: #636363;" value="${qrActivoTransferencia.brebData?.llave || ''}" readonly>
+            </div>
+          </div>`;
+    }
+
+    modal.classList.add('active');
+    document.body.style.overflow = "hidden";
+}
+
+function cerrarTransferenciaQR() {
+    const modal = document.getElementById('qr-transfer-view');
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = "";
+    }
+}
+
+function mostrarConfirmacionQR() {
+    const montoText = document.getElementById('qr-transfer-amount').value;
+    const montoNumerico = parseInt(montoText.replace(/\D/g, ''));
+
+    if (!montoNumerico || montoNumerico < 100) {
+        showToast('Ingresa un monto válido (mínimo $100)');
+        return;
+    }
+
+    document.getElementById('qr-conf-amount').innerText = `${montoText},00`;
+
+    if (qrActivoTransferencia.tipo === 'nequi') {
+        document.getElementById('qr-conf-name').innerText = qrActivoTransferencia.nombre;
+        document.getElementById('qr-conf-key-label').innerText = 'Número Nequi';
+        document.getElementById('qr-conf-key').innerText = '00002';
+        document.getElementById('qr-conf-banco-container').style.display = 'none';
+    } else {
+        document.getElementById('qr-conf-name').innerText = formatearNombre(qrActivoTransferencia.nombre);
+        document.getElementById('qr-conf-key-label').innerText = 'A la llave';
+        document.getElementById('qr-conf-key').innerText = qrActivoTransferencia.brebData?.llave || '';
+        document.getElementById('qr-conf-banco-container').style.display = 'block';
+        document.getElementById('qr-conf-banco').innerText = qrActivoTransferencia.brebData?.bancoDestino || '';
+    }
+    
+    document.getElementById('qr-confirm-actions').innerHTML = `
+        <button onclick="ejecutarTransferenciaQR()" id="btn-ejecutar-qr" class="nq-btn-primary">Confirmar</button>
+        <button onclick="cerrarConfirmacionQR()" class="nq-btn-outline">Corrige algo</button>
+    `;
+
+    document.getElementById('qr-confirm-modal').classList.add('show');
+}
+
+function cerrarConfirmacionQR() {
+    document.getElementById('qr-confirm-modal').classList.remove('show');
+}
+
+async function ejecutarTransferenciaQR() {
+    const btn = document.getElementById('btn-ejecutar-qr');
+    btn.disabled = true;
+    mostrarLoaderGlobal();
+    
+    const montoText = document.getElementById('qr-transfer-amount').value;
+    const monto = parseInt(montoText.replace(/\D/g, ''));
+    const mensaje = document.getElementById('qr-transfer-msg').value;
+
+    const payload = {
+        tipo: qrActivoTransferencia.tipo,
+        monto: monto,
+        mensaje: mensaje,
+        qrId: qrActivoTransferencia._id,
+        ...(qrActivoTransferencia.tipo === 'nequi' ? { telefono: '00002' } : {
+            llave: qrActivoTransferencia.brebData.llave,
+            bancoDestino: qrActivoTransferencia.brebData.bancoDestino,
+            numeroEmisor: qrActivoTransferencia.brebData.numeroEmisor || ''
+        })
+    };
+
+    try {
+        const response = await fetch('/transferir-qr', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            window.location.href = data.redirect || '/comprobante-qr';
+        } else {
+            showToast(data.error || 'Error en la transferencia');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Error al procesar la transferencia');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
     }
 }

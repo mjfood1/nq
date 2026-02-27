@@ -5,74 +5,55 @@
     <link rel="stylesheet" href="/css/styles.css">
     <style>
         #movements-container {
-            padding-bottom: 100px; /* Espacio para que no lo tape el menú de abajo */
+            padding-bottom: 100px;
         }
-
-        /* Tarjeta individual */
         .movement-card {
             background: white;
-            border-radius: 4px; /* Bordes redondeados */
+            border-radius: 4px;
             padding: 16px;
-            margin-bottom: 8px; /* Separación entre tarjetas */
-            
-            /* Sombra sutil idéntica a la imagen */
+            margin-bottom: 8px; /* Separación tarjetas */
             box-shadow: 0 4px 6px -2px rgba(0, 0, 0, 0.15); 
-            border: 1px solid #eeeded; /* Borde casi invisible */
-            
+            border: 1px solid #eeeded;
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
-
-        /* Tipografía */
         .text-main {
-            color: #240030; /* Color oscuro morado/negro */
+            color: #240030;
             font-size: 12px;
             font-weight: 500;
             text-transform: uppercase;
             line-height: 1.2;
         }
-
         .text-sub {
             color: #666;
             font-weight: 500;
             font-size: 12px;
             margin-top: 2px;
         }
-
-        /* Colores de montos y bordes */
         .color-out { color: #c94c65; } /* Rojo */
         .color-in { color: #00B754; }  /* Verde */
-
         .border-out { border-color: #c94c65; }
         .border-in { border-color: #00B754; }
-
-        /* Filtros */
         .btn-filter-magenta {
             background: #E10075;
             color: white;
             border: none;
         }
-
         .btn-filter-white {
             background: white;
             color: #240030;
             border: 1.5px solid #240030;
         }
-
-        /* Search container */
         .search-container {
             background: #f9f7fa;
             border-radius: 8px;
             padding: 12px 16px;
         }
-
         .search-container input::placeholder {
             color: #999;
             font-weight: 400;
         }
-
-        /* Fechas agrupadas */
         .movement-date-header {
             color: #999;
             font-size: 12px;
@@ -80,16 +61,12 @@
             margin: 20px 0 10px 4px;
             letter-spacing: 0.5px;
         }
-
-        /* Mensaje sin movimientos */
         .no-movements {
             text-align: center;
             padding: 60px 20px;
             color: #999;
             font-size: 14px;
         }
-
-        /* Iconos circulares */
         .movement-icon {
             width: 32px;
             height: 32px;
@@ -100,7 +77,6 @@
             border-width: 1.5px;
             border-style: solid;
         }
-
         .movement-icon i {
             width: 16px;
             height: 16px;
@@ -112,39 +88,32 @@
         <!-- Header -->
         <header class="px-6 pb-4 bg-white sticky top-0 z-50">
             <h1 class="text-xl font-extrabold mb-5 tracking-tight">Movimientos</h1>
-            
             <!-- Buscador -->
             <div class="search-container flex items-center px-4 py-3 mb-6">
                 <i data-lucide="search" class="w-5 h-5 text-gray-400 mr-3"></i>
                 <input id="search-input" type="text" placeholder="Busca" class="bg-transparent border-none outline-none text-sm w-full font-medium">
             </div>
-
             <!-- Filtros -->
             <div class="flex gap-3 mb-2">
                 <button id="filter-today" class="btn-filter-magenta flex-1 py-2 rounded-md font-semibold text-[13px] shadow-sm">Hoy</button>
                 <button id="filter-all" class="btn-filter-white flex-1 py-2 rounded-md font-semibold text-[13px]">Más Movimientos</button>
             </div>
         </header>
-
         <!-- Lista de Movimientos -->
         <main class="px-5 pt-2">
             <div id="movements-container"></div>
         </main>
-
         <!-- NAV INFERIOR -->
         <%- include("partials/nav", { currentPage: 'movements' }) %>
-
         <!-- MODALES -->
         <%- include("partials/modales") %>
     </div>
-
     <script>
         window.userData = {
             balance: <%= usuario.saldo %>,
             nombre: '<%= usuario.nombre %>',
             telefono: '<%= usuario.telefono %>'
         };
-        window.movementsData = <%- JSON.stringify(movimientos) %>;
     </script>
     <script src="/js/app.js"></script>
     <script src="/js/movements.js"></script>

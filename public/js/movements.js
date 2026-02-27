@@ -1,11 +1,76 @@
 lucide.createIcons();
 
-const movements = window.movementsData || [];
 const userPhone = window.userData?.telefono || '';
 let currentFilter = "today";
 let currentSearch = "";
+let currentPage = 1;
+let allLoadedMovements = [];
 
-// ============= FUNCIONES DE AGRUPACIÓN =============
+const container = document.getElementById("movements-container");
+const filterToday = document.getElementById("filter-today");
+const filterAll = document.getElementById("filter-all");
+const searchInput = document.getElementById("search-input");
+
+// ============= LLAMADA A LA API =============
+async function fetchMovements(page = 1, reset = false) {
+    if (reset) {
+        container.innerHTML = '<div class="text-center py-6 text-gray-400 font-medium">Buscando movimientos...</div>';
+        allLoadedMovements = [];
+        currentPage = 1;
+    } else {
+        const btn = document.getElementById('btn-cargar-mas');
+        if (btn) btn.innerText = 'Cargando...';
+    }
+
+    try {
+        const response = await fetch(`/api/movimientos?page=${page}&filtro=${currentFilter}&search=${encodeURIComponent(currentSearch)}`);
+        const data = await response.json();
+
+        if (data.success) {
+            allLoadedMovements = [...allLoadedMovements, ...data.movimientos];
+            renderMovements(allLoadedMovements, data.hayMas);
+        }
+    } catch (error) {
+        console.error('Error obteniendo movimientos:', error);
+        container.innerHTML = '<div class="text-center text-[#da0081] py-4">Error de conexión</div>';
+    }
+}
+
+// ============= EVENT LISTENERS =============
+document.addEventListener("DOMContentLoaded", () => {
+    fetchMovements(1, true);
+
+    if (filterToday) {
+        filterToday.addEventListener("click", function() {
+            currentFilter = "today";
+            this.className = "btn-filter-magenta flex-1 py-2 rounded-md font-semibold text-[13px] shadow-sm";
+            if (filterAll) filterAll.className = "btn-filter-white flex-1 py-2 rounded-md font-semibold text-[13px]";
+            fetchMovements(1, true);
+        });
+    }
+
+    if (filterAll) {
+        filterAll.addEventListener("click", function() {
+            currentFilter = "all";
+            this.className = "btn-filter-magenta flex-1 py-2 rounded-md font-semibold text-[13px] shadow-sm";
+            if (filterToday) filterToday.className = "btn-filter-white flex-1 py-2 rounded-md font-semibold text-[13px]";
+            fetchMovements(1, true);
+        });
+    }
+
+    if (searchInput) {
+        let timeout = null;
+        searchInput.addEventListener("input", function(e) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                currentSearch = e.target.value;
+                fetchMovements(1, true);
+            }, 400); 
+        });
+    }
+});
+
+// ============= AGRUPACIÓN Y RENDER =============
 function groupMovementsByDate(movementsList) {
     const groups = {};
     const today = new Date();
@@ -21,28 +86,18 @@ function groupMovementsByDate(movementsList) {
         if (date.getTime() === today.getTime()) groupKey = "Hoy";
         else if (date.getTime() === yesterday.getTime()) groupKey = "Ayer";
         else {
-            groupKey = date.toLocaleDateString("es-CO", {
-                weekday: "long",
-                day: "numeric",
-                month: "long"
-            });
+            groupKey = date.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
             groupKey = groupKey.charAt(0).toUpperCase() + groupKey.slice(1);
         }
-
         if (!groups[groupKey]) groups[groupKey] = [];
         groups[groupKey].push(m);
     });
-    
     return groups;
 }
 
-// ============= RENDERIZADO =============
-function renderMovements(movementsToRender) {
-    const container = document.getElementById("movements-container");
-    if (!container) return;
-    
+function renderMovements(movementsToRender, hayMas) {
     if (movementsToRender.length === 0) {
-        container.innerHTML = '<div class="no-movements">No hay movimientos</div>';
+        container.innerHTML = '<div class="no-movements text-center py-6 text-gray-500">No se encontraron movimientos</div>';
         return;
     }
 
@@ -54,19 +109,14 @@ function renderMovements(movementsToRender) {
 
         grouped[dateGroup].forEach(m => {
             const esEnvio = m.emisor === userPhone;
-            
             const colorClass = esEnvio ? "color-out" : "color-in";
             const borderClass = esEnvio ? "border-out" : "border-in";
             const iconName = esEnvio ? "arrow-down" : "arrow-up";
             const sign = esEnvio ? "- " : "+ ";
-            
-            let subtitulo = m.referencia || '';
-            if (!subtitulo) {
-                subtitulo = esEnvio ? "Envío realizado" : "Envío recibido";
-            }
+            let subtitulo = m.tipo === 'breb' ? 'PAGO EN QR BRE-B' : (esEnvio ? "Para" : "De");
 
             html += `
-                <div class="movement-card" onclick="verComprobante('${m.referencia}')" style="cursor: pointer;">
+                <div class="movement-card" onclick="verComprobante('${m.referencia}', ${m.esQR})" style="cursor: pointer;">
                     <div class="flex items-center gap-3">
                         <div class="w-4 h-4 rounded-full border-[1.5px] ${borderClass} flex items-center justify-center shrink-0">
                             <i data-lucide="${iconName}" class="w-5 h-5 stroke-[2.5] ${colorClass}"></i>
@@ -74,7 +124,7 @@ function renderMovements(movementsToRender) {
                         
                         <div class="flex flex-col">
                             <h3 class="text-main">${m.nombreContacto}</h3>
-                            <p class="text-sub">${m.reference || (esEnvio ? "Para" : "De")}</p>
+                            <p class="text-sub">${subtitulo}</p>
                         </div>
                     </div>
 
@@ -87,98 +137,30 @@ function renderMovements(movementsToRender) {
             `;
         });
     });
+    
+    if (hayMas) {
+        html += `
+            <div class="flex justify-center mt-5 mb-8">
+                <button id="btn-cargar-mas" onclick="cargarMas()" class="nq-btn-outline">
+                    Cargar más
+                </button>
+            </div>
+        `;
+    }
 
     container.innerHTML = html;
     lucide.createIcons();
 }
 
-function verComprobante(referencia) {
-    const container = document.getElementById('movements-container');
-    const originalHTML = container.innerHTML;
-    window.location.href = `/comprobante/${referencia}`;
+function cargarMas() {
+    currentPage++;
+    fetchMovements(currentPage, false);
 }
 
-// ============= FILTROS =============
-function filterMovements() {
-    let filtered = [...movements];
-    
-    if (currentFilter === "today") {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        filtered = filtered.filter(m => {
-            const date = new Date(m.fecha);
-            date.setHours(0, 0, 0, 0);
-            return date.getTime() === today.getTime();
-        });
+function verComprobante(referencia, esQR) {
+    if (esQR) {
+        window.location.href = `/comprobante-qr/${referencia}`;
+    } else {
+        window.location.href = `/comprobante/${referencia}`;
     }
-    
-    if (currentSearch.trim() !== "") {
-        const searchLower = currentSearch.toLowerCase();
-        filtered = filtered.filter(m => {
-            const nombreContacto = (m.emisor === userPhone) ? m.receptorNombre : m.emisorNombre;
-            return nombreContacto.toLowerCase().includes(searchLower) ||
-                   (m.referencia && m.referencia.toLowerCase().includes(searchLower));
-        });
-    }
-    
-    renderMovements(filtered);
 }
-
-// ============= EVENT LISTENERS =============
-document.addEventListener("DOMContentLoaded", function() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayMovements = movements.filter(m => {
-        const date = new Date(m.fecha);
-        date.setHours(0, 0, 0, 0);
-        return date.getTime() === today.getTime();
-    });
-    renderMovements(todayMovements);
-
-    const filterToday = document.getElementById("filter-today");
-    const filterAll = document.getElementById("filter-all");
-    
-    if (filterToday) {
-        filterToday.addEventListener("click", function() {
-            currentFilter = "today";
-            
-            this.className = "btn-filter-magenta flex-1 py-2 rounded-md font-semibold text-[13px] shadow-sm";
-            if (filterAll) {
-                filterAll.className = "btn-filter-white flex-1 py-2 rounded-md font-semibold text-[13px]";
-            }
-            
-            filterMovements();
-        });
-    }
-
-    if (filterAll) {
-        filterAll.addEventListener("click", function() {
-            currentFilter = "all";
-            
-            this.className = "btn-filter-magenta flex-1 py-2 rounded-md font-semibold text-[13px] shadow-sm";
-            if (filterToday) {
-                filterToday.className = "btn-filter-white flex-1 py-2 rounded-md font-semibold text-[13px]";
-            }
-            
-            filterMovements();
-        });
-    }
-
-    const searchInput = document.getElementById("search-input");
-    if (searchInput) {
-        searchInput.addEventListener("input", function(e) {
-            currentSearch = e.target.value;
-            filterMovements();
-        });
-    }
-
-    let touchStartY = 0;
-    window.addEventListener('touchstart', (e) => {
-        touchStartY = e.touches[0].clientY;
-    });
-
-    window.addEventListener('touchmove', (e) => {
-        if (window.scrollY === 0 && e.touches[0].clientY > touchStartY + 50) {
-        }
-    });
-});

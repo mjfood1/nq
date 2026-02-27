@@ -1,4 +1,4 @@
-<!-- MODAL 1: PRINCIPAL -->
+<!-- MODAL 1: Principal -->
 <div id="modal-main" class="nq-modal-overlay">
     <div class="nq-fab-list">
         <div class="nq-item">
@@ -45,7 +45,7 @@
     </div>
 </div>
 
-<!-- MODAL 2: ENVÍO POR NÚMERO -->
+<!-- MODAL 2: Envío por número -->
 <div id="modal-send" class="modal-overlay">
     <div class="bottom-sheet">
         <div class="sheet-handle"></div>
@@ -151,8 +151,95 @@
         </div>
     </div>
 </div>
+<!-- MODAL 2.1: Envío a Nequi -->
+<div id="nequi-send-view" class="nq-view-overlay">
+    <div class="nq-header-top">
+        <button onclick="closeSendNequi()" class="nq-back-btn">
+            <i data-lucide="arrow-left" class="h-6 w-6"></i>
+        </button>
+        <button class="nq-back-btn">
+            <i data-lucide="chevron-down" class="h-6 w-6"></i>
+        </button>
+    </div>
 
-<!-- MODAL 2.1: ENVÍO POR QR -->
+    <div class="nq-content-wrapper">
+        <h1 class="nq-page-title">Envía plata</h1>
+
+        <form id="send-form" onsubmit="event.preventDefault(); showConfirmModal();">
+            <div class="nq-input-group" id="phone-group">
+                <label for="input-phone">Cel</label>
+                <div class="nq-input-row">
+                    <input type="tel" id="input-phone" placeholder="" maxlength="12" required autocomplete="off">
+                    <img src="/assets/icons/add-contact.svg" class="nq-contact-icon"> 
+                </div>
+            </div>
+            <p id="phone-helper" class="nq-helper-text">Revisa bien el número para enviarle a la persona correcta</p>
+            
+            <div class="nq-input-group">
+                <label for="input-amount">¿Cuánto?</label>
+                <input type="text" id="input-amount" placeholder="" required inputmode="numeric" oninput="formatearMonedaInput(this)">
+            </div>
+            
+            <div class="nq-input-group">
+                <label for="input-msg">Mensaje</label>
+                <input type="text" id="input-msg" placeholder="">
+            </div>
+            
+            <p class="nq-section-title">Escoge de donde saldrá la plata</p>
+            <div class="nq-source-card">
+                <div class="nq-source-left">
+                    <img src="/assets/icons/available.svg">
+                    <div class="nq-source-info">
+                        <span class="nq-source-label">Disponible</span>
+                        <span id="source-balance" class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
+                    </div>
+                </div>
+                <i data-lucide="chevron-right" class="h-6 w-6"></i>
+            </div>
+            
+            <div class="nq-footer-action">
+                <button type="submit" class="nq-btn-primary">Sigue</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- MODAL 2.1.1: Confirmar envío a Nequi -->
+<div id="nequi-confirm-modal" class="nq-modal-overlay-nq">
+    <div class="nq-bottom-sheet">
+        <div class="nq-sheet-handle"></div>
+        
+        <div class="nq-confirm-header">
+            <h2 class="nq-confirm-title">Confirma el número</h2>
+            <button onclick="closeConfirmModal()" class="nq-close-mini font-semibold">✕</button>
+        </div>
+
+        <div class="nq-confirm-details">
+            <p class="nq-label-pink">Vas a enviar a:</p>
+            <p id="conf-name" class="nq-value-name"></p>
+            
+            <p class="nq-label-pink">Al número de celular:</p>
+            <p id="conf-phone" class="nq-value-dark"></p>
+            
+            <p class="nq-label-pink">¿Cuánto?</p>
+            <p id="conf-amount" class="nq-value-dark"></p>
+
+            <p class="nq-text-gray">La plata saldrá de:</p>
+            <div class="nq-source-card">
+                <div class="nq-source-left">
+                    <img src="/assets/icons/available.svg">
+                    <div class="nq-source-info">
+                        <span class="nq-source-label">Disponible</span>
+                        <span id="source-balance-confirm" class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
+                    </div>
+                </div>
+                <i data-lucide="chevron-right" class="h-6 w-6"></i>
+            </div>
+        </div>
+        <div id="confirm-actions" class="nq-confirm-actions"></div>
+    </div>
+</div>
+
+<!-- MODAL 3: Envío por QR -->
 <div id="modal-qr" class="modal-overlay">
     <div class="bottom-sheet">
         <div class="sheet-handle"></div>
@@ -167,7 +254,7 @@
 
         <div class="send-options">
             <!-- Escanea Qr -->
-            <div class="send-option">
+            <div class="send-option" onclick="openQRScanner()">
                 <div class="send-option-left">
                     <div class="send-option-icon">
                         <img src="/assets/icons/qr-scan.svg" class="font-bold w-10 h-10">
@@ -221,7 +308,7 @@
             </div>
 
             <!-- Comprueba un pago -->
-            <div class="send-option">
+            <div class="send-option" onclick="testQR()">
                 <div class="send-option-left">
                     <div class="send-option-icon">
                         <img src="/assets/icons/qr-check.svg" class="font-bold w-10 h-10">
@@ -240,109 +327,277 @@
         </div>
     </div>
 </div>
+<!-- MODAL 3.1 Escaner QR -->
+<div id="qr-scanner-modal" class="qr-modal-overlay">
+    <div class="qr-modal-container">
+        <!-- Header -->
+        <div class="qr-modal-header">
+            <button onclick="closeQRScanner()" class="qr-back-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </button>
+            <h2 class="qr-modal-title">Escanear QR</h2>
+            <div class="qr-header-actions">
+                <button onclick="abrirGaleria()" class="qr-gallery-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                        <line x1="8" y1="2" x2="8" y2="22"></line>
+                        <line x1="16" y1="2" x2="16" y2="22"></line>
+                        <line x1="2" y1="8" x2="22" y2="8"></line>
+                        <line x1="2" y1="16" x2="22" y2="16"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <!-- Contenedor -->
+        <div class="qr-scanner-container">
+            <video id="qr-video" class="qr-video" autoplay playsinline></video>
+            <!-- Overlay -->
+            <div class="qr-scan-overlay">
+                <div class="qr-scan-frame">
+                    <div class="qr-scan-corner top-left"></div>
+                    <div class="qr-scan-corner top-right"></div>
+                    <div class="qr-scan-corner bottom-left"></div>
+                    <div class="qr-scan-corner bottom-right"></div>
+                    <div class="qr-scan-line"></div>
+                </div>
+                <p class="qr-scan-text">Coloca el código QR dentro del marco</p>
+            </div>
+            <!-- Input para galería -->
+            <input type="file" id="qr-file-input" accept="image/*" style="display: none;">
+            <!-- Botón flash -->
+            <button id="qr-flash-btn" class="qr-flash-btn hidden" onclick="toggleFlash()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18.5 8.5L21 11l-2.5 2.5M6.5 15.5L4 13l2.5-2.5M13 2l-2 5 3 3-3 6 6-4-3-3 3-3-4-4z"/>
+                </svg>
+            </button>
+            <!-- Botón cambiar cámara -->
+            <button class="qr-switch-camera-btn" onclick="switchCamera()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                </svg>
+            </button>
+        </div>
+        <!-- Panel de resultados -->
+        <div id="qr-result-panel" class="qr-result-panel">
+            <!--  
+            <div class="qr-result-header">
+                <span class="qr-result-icon">✅</span>
+                <span class="qr-result-title">QR Detectado</span>
+                <button onclick="ocultarResultado()" class="qr-result-close">✕</button>
+            </div>
+            -->
+            <div id="qr-result-content" class="qr-result-content"></div>
+        </div>
+    </div>
+</div>
+<!-- MODAL 3.1.1 Registro QR Nequi -->
+<div id="qr-register-nequi-modal" class="nq-modal-overlay-nq">
+    <div class="nq-bottom-sheet nq-bottom-sheet-large">
+        <div class="nq-sheet-handle"></div>
+        <div class="nq-confirm-header">
+            <h2 class="nq-confirm-title">Registrar QR Nequi</h2>
+            <button onclick="closeQRRegisterModal('nequi')" class="nq-close-mini font-semibold">✕</button>
+        </div>
+        <div class="nq-confirm-details">
+            <form id="qr-nequi-form" class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Código QR detectado</label>
+                    <input type="text" id="qr-nequi-code" class="form-control bg-gray-100" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nombre del destinatario *</label>
+                    <input type="text" id="qr-nequi-nombre" class="form-control" required>
+                </div>
+                <!-- 
+                <div class="form-group">
+                    <label class="form-label">Teléfono</label>
+                    <input type="text" class="form-control bg-gray-100" value="00002" readonly>
+                    <p class="text-xs text-gray-500 mt-1"></p>
+                </div>
+                -->
+                <div class="form-group">
+                    <label class="form-label">Monto a transferir *</label>
+                    <input type="text" id="qr-nequi-monto" class="form-control" inputmode="numeric" required oninput="formatearMonedaInput(this)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mensaje (opcional)</label>
+                    <input type="text" id="qr-nequi-mensaje" class="form-control">
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="procesarQRTransferencia('nequi')" 
+                            class="flex-1 bg-[#00A884] text-white py-4 rounded-2xl font-semibold text-lg hover:bg-[#008f6f] transition-colors">
+                        Transferir
+                    </button>
+                    <button type="button" onclick="closeQRRegisterModal('nequi')" 
+                            class="flex-1 bg-gray-100 text-gray-700 py-4 rounded-2xl font-semibold text-lg hover:bg-gray-200 transition-colors">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- MODAL 3.1.2 Registro QR Bre-B -->
+<div id="qr-register-breb-modal" class="nq-modal-overlay-nq">
+    <div class="nq-bottom-sheet nq-bottom-sheet-large">
+        <div class="nq-sheet-handle"></div>
+        <div class="nq-confirm-header">
+            <h2 class="nq-confirm-title">Registrar QR Bre-B</h2>
+            <button onclick="closeQRRegisterModal('breb')" class="nq-close-mini font-semibold">✕</button>
+        </div>
+        <div class="nq-confirm-details">
+            <form id="qr-breb-form" class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Código QR detectado</label>
+                    <input type="text" id="qr-breb-code" class="form-control bg-gray-100" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nombre del destinatario *</label>
+                    <input type="text" id="qr-breb-nombre" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Llave *</label>
+                    <input type="text" id="qr-breb-llave" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Banco destino *</label>
+                    <input type="text" id="qr-breb-banco" class="form-control" required 
+                           placeholder="Ej: Bancolombia">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Número emisor</label>
+                    <input type="text" id="qr-breb-emisor" class="form-control" 
+                           placeholder="Tu número (opcional)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Monto a transferir *</label>
+                    <input type="text" id="qr-breb-monto" class="form-control" required inputmode="numeric" oninput="formatearMonedaInput(this)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mensaje (opcional)</label>
+                    <input type="text" id="qr-breb-mensaje" class="form-control">
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="procesarQRTransferencia('breb')" 
+                            class="flex-1 bg-[#00A884] text-white py-4 rounded-2xl font-semibold text-lg hover:bg-[#008f6f] transition-colors">
+                        Transferir
+                    </button>
+                    <button type="button" onclick="closeQRRegisterModal('breb')" 
+                            class="flex-1 bg-gray-100 text-gray-700 py-4 rounded-2xl font-semibold text-lg hover:bg-gray-200 transition-colors">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
-<!-- MODAL 3: ENVÍO A NEQUI -->
-<div id="nequi-send-view" class="nq-view-overlay">
+<!-- MODAL 3.2 : 3.3 Envío a Bre-B || Envío a Nequi -->
+<div id="qr-transfer-view" class="nq-view-overlay">
     <div class="nq-header-top">
-        <button onclick="closeSendNequi()" class="nq-back-btn">
+        <button type="button" onclick="cerrarTransferenciaQR()" class="nq-back-btn">
             <i data-lucide="arrow-left" class="h-6 w-6"></i>
         </button>
-        <button class="nq-back-btn">
+        <button type="button" class="nq-back-btn">
             <i data-lucide="chevron-down" class="h-6 w-6"></i>
         </button>
     </div>
-
     <div class="nq-content-wrapper">
-        <h1 class="nq-page-title">Envía plata</h1>
-
-        <form id="send-form" onsubmit="event.preventDefault(); showConfirmModal();">
-            <div class="nq-input-group" id="phone-group">
-                <label for="input-phone">Cel</label>
-                <div class="nq-input-row">
-                    <input type="tel" id="input-phone" placeholder="" maxlength="12" required autocomplete="off">
-                    <img src="/assets/icons/add-contact.svg" class="nq-contact-icon"> 
-                </div>
-            </div>
-            <p id="phone-helper" class="nq-helper-text">Revisa bien el número para enviarle a la persona correcta</p>
-            
+        <h1 id="qr-transfer-title" class="nq-page-title"></h1>
+         <p id="qr-transfer-text" class="nq-helper-text" style="font-size: 15px; font-weight: 500;"></p>
+        <form id="qr-transfer-form" onsubmit="event.preventDefault(); mostrarConfirmacionQR();">
+            <!-- name -->
+            <div id="qr-input-name"></div>
+            <!-- Key Bre-B-->
+            <div id="breb-input-key"></div>
             <div class="nq-input-group">
-                <label for="input-amount">¿Cuánto?</label>
-                <input type="text" id="input-amount" placeholder="" required inputmode="numeric">
+                <label id="qr-transfer-amount-label" for="qr-transfer-amount"></label>
+                <input type="text" id="qr-transfer-amount" required inputmode="numeric" oninput="formatearMonedaInput(this)">
             </div>
-            
             <div class="nq-input-group">
-                <label for="input-msg">Mensaje</label>
-                <input type="text" id="input-msg" placeholder="">
+                <label for="qr-transfer-msg">Mensaje</label>
+                <input type="text" id="qr-transfer-msg">
             </div>
-            
             <p class="nq-section-title">Escoge de donde saldrá la plata</p>
             <div class="nq-source-card">
                 <div class="nq-source-left">
-                    <img src="/assets/icons/available.svg">
+                    <img src="/assets/icons/available.svg" alt="Disponible">
                     <div class="nq-source-info">
                         <span class="nq-source-label">Disponible</span>
-                        <span id="source-balance" class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
+                        <span class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
                     </div>
                 </div>
                 <i data-lucide="chevron-right" class="h-6 w-6"></i>
             </div>
-            
             <div class="nq-footer-action">
-                <button type="submit" class="nq-btn-primary">Sigue</button>
+                <button type="submit" class="nq-btn-primary">Seguir</button>
             </div>
         </form>
     </div>
 </div>
-
-<!-- MODAL 4: CONFIRM ENVÍO A NEQUI -->
-<div id="nequi-confirm-modal" class="nq-modal-overlay-nq">
+<!-- MODAL Confirmar Envío a Bre-B || Envío a Nequi -->
+<div id="qr-confirm-modal" class="nq-modal-overlay-nq">
     <div class="nq-bottom-sheet">
         <div class="nq-sheet-handle"></div>
         
         <div class="nq-confirm-header">
-            <h2 class="nq-confirm-title">Confirma el número</h2>
-            <button onclick="closeConfirmModal()" class="nq-close-mini font-semibold">✕</button>
+            <h2 class="nq-confirm-title">Confirma el envío</h2>
+            <button type="button" onclick="cerrarConfirmacionQR()" class="nq-close-mini font-semibold">✕</button>
         </div>
 
         <div class="nq-confirm-details">
-            <p class="nq-label-pink">Vas a enviar a:</p>
-            <p id="conf-name" class="nq-value-name"></p>
+            <p class="nq-label-pink">Pago a:</p>
+            <p id="qr-conf-name" class="nq-value-name"></p>
             
-            <p class="nq-label-pink">Al número de celular:</p>
-            <p id="conf-phone" class="nq-value-dark"></p>
+            <p id="qr-conf-key-label" class="nq-label-pink">Al número de celular:</p>
+            <p id="qr-conf-key" class="nq-value-dark"></p>
+            
+            <div id="qr-conf-banco-container" style="display: none;">
+                <p class="nq-label-pink">Banco destino</p>
+                <p id="qr-conf-banco" class="nq-value-dark"></p>
+            </div>
             
             <p class="nq-label-pink">¿Cuánto?</p>
-            <p id="conf-amount" class="nq-value-dark"></p>
+            <p id="qr-conf-amount" class="nq-value-dark"></p>
 
             <p class="nq-text-gray">La plata saldrá de:</p>
             <div class="nq-source-card">
                 <div class="nq-source-left">
-                    <img src="/assets/icons/available.svg">
+                    <img src="/assets/icons/available.svg" alt="Disponible">
                     <div class="nq-source-info">
                         <span class="nq-source-label">Disponible</span>
-                        <span id="source-balance-confirm" class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
+                        <span class="nq-source-amount">$ <%= new Intl.NumberFormat('es-CO').format(usuario.saldo) %></span>
                     </div>
                 </div>
                 <i data-lucide="chevron-right" class="h-6 w-6"></i>
             </div>
         </div>
-        <div id="confirm-actions" class="nq-confirm-actions"></div>
+        
+        <div id="qr-confirm-actions" class="nq-confirm-actions"></div>
+        <!--
+        <div class="nq-confirm-actions" style="padding: 0 24px 24px 24px;">
+            <button type="button" id="btn-ejecutar-qr" onclick="ejecutarTransferenciaQR()" class="nq-btn-primary w-full" style="margin: 0;">
+                Confirmar
+            </button>
+        </div>
+        -->
     </div>
 </div>
 
-<!-- Modal 5: para crear nuevo destinatario -->
+<!-- Modal 4: Crear nuevo destinatario -->
 <div id="nequi-create-user-modal" class="nq-modal-overlay-nq">
     <div class="nq-bottom-sheet nq-bottom-sheet-large">
         <div class="nq-sheet-handle"></div>
-        
         <div class="nq-confirm-header">
             <h2 class="nq-confirm-title">Nuevo destinatario</h2>
             <button onclick="closeCreateUserModal()" class="nq-close-mini font-semibold">✕</button>
         </div>
-
         <div class="nq-confirm-details">
             <p class="nq-label-pink mb-4">El número no está registrado. Ingresa los datos:</p>
-            
             <form id="create-user-form" class="space-y-4">
                 <div class="form-group">
                     <label class="form-label">Número de celular</label>
@@ -351,8 +606,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div class="form-group">
                         <label class="form-label">Primer nombre *</label>
-                        <input type="text" id="new-user-nombre" class="form-control" required 
-                               placeholder="" maxlength="50">
+                        <input type="text" id="new-user-nombre" class="form-control" maxlength="50" required>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Segundo nombre</label>
@@ -363,38 +617,31 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div class="form-group">
                         <label class="form-label">Primer apellido *</label>
-                        <input type="text" id="new-user-apellido" class="form-control" required 
-                               placeholder="" maxlength="50">
+                        <input type="text" id="new-user-apellido" class="form-control" maxlength="50" required>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Segundo apellido</label>
-                        <input type="text" id="new-user-segundoApellido" class="form-control" required 
-                               placeholder="" maxlength="50">
+                        <input type="text" id="new-user-segundoApellido" class="form-control" maxlength="50">
                     </div>
                 </div>
-
                 <!-- PIN 
                 <div class="form-group">
                     <label class="form-label">PIN de seguridad</label>
                     <input type="text" class="form-control bg-gray-100" value="" readonly>
                 </div>
                 -->
-
                 <!-- Saldo 
                 <div class="form-group">
                     <label class="form-label">Saldo inicial</label>
-                    <input type="text" class="form-control bg-gray-100" value="$ 0" readonly>
+                    <input type="text" class="form-control bg-gray-100" value="" readonly>
                 </div>
                 -->
-
                 <!-- Mensaje de la transferencia -->
                 <div class="form-group mt-4 p-3 bg-blue-50 rounded-lg">
                     <p class="text-sm text-gray-600">Transferencia pendiente:</p>
                     <p id="pending-amount" class="font-bold text-[#00A884] text-lg"></p>
                     <p id="pending-message" class="text-sm text-gray-500 italic"></p>
                 </div>
-
-                <!-- Botones de acción -->
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="createNewUser()" 
                             class="flex-1 bg-[#00A884] text-white py-4 rounded-2xl font-semibold text-lg hover:bg-[#008f6f] transition-colors">

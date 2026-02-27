@@ -65,8 +65,10 @@ app.get('/ping', (req, res) => {
 
 const authRoutes = require('./routes/auth');
 const bankRoutes = require('./routes/bank');
+const qrRoutes = require('./routes/qr');
 app.use('/', authRoutes);
 app.use('/', requiereLogin, bankRoutes);
+app.use('/', qrRoutes);
 
 app.get('/', (req, res) => {
     if (req.session.usuario) {

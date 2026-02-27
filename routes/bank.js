@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const moment = require('moment-timezone');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
+const QRTransaction = require('../models/QRTransaction');
 const router = express.Router();
 moment.locale('es');
 
@@ -12,7 +13,7 @@ router.get('/dashboard', async (req, res) => {
         // if (mongoose.connection.readyState !== 1) {
         //  throw new Error('Base de datos no disponible');
         // }
-
+        
         const usuario = await User.findById(req.session.usuario.id);
         
         if (!usuario) {
@@ -88,62 +89,94 @@ router.post('/buscar-usuario', async (req, res) => {
     }
 });
 
-router.get('/movimientos', async (req, res) => {
-    try {
-        const movimientos = await Transaction.find({
-            $or: [
-                { emisor: req.session.usuario.id },
-                { receptor: req.session.usuario.id }
-            ]
-        })
-        .sort({ fecha: -1 })
-        .lean();
+router.get('/movimientos', (req, res) => {
+    res.render('movimientos', { usuario: req.session.usuario });
+});
 
-        const movimientosProcesados = movimientos.map(mov => {
-            const esEnvio = mov.emisor.toString() === req.session.usuario.id;
-            
-            // Construir nombre completo según el caso
+router.get('/api/movimientos', async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = 7;
+        const filtro = req.query.filtro || 'today';
+        const search = req.query.search ? req.query.search.toLowerCase() : '';
+        
+        const userId = req.session.usuario.id;
+        const userPhone = req.session.usuario.telefono;
+        
+        const movimientosRegulares = await Transaction.find({
+            $or: [{ emisor: userId }, { receptor: userId }]
+        }).lean();
+        
+        const movimientosQR = await QRTransaction.find({
+            emisor: userId
+        }).lean();
+        
+        const procesadosRegulares = movimientosRegulares.map(mov => {
+            const esEnvio = mov.emisor.toString() === userId;
             let nombreCompleto = '';
             if (esEnvio) {
-                // Para envíos: nombre completo del receptor
-                const receptorPartes = [
-                    mov.receptorNombre,
-                    mov.receptorSegundoNombre,
-                    mov.receptorApellido,
-                    mov.receptorSegundoApellido
-                ].filter(p => p && p.trim() !== '');
+                const receptorPartes = [mov.receptorNombre, mov.receptorSegundoNombre, mov.receptorApellido, mov.receptorSegundoApellido].filter(p => p && p.trim() !== '');
                 nombreCompleto = receptorPartes.join(' ');
             } else {
-                // Para recibos: nombre completo del emisor
-                const emisorPartes = [
-                    mov.emisorNombre,
-                    mov.emisorSegundoNombre,
-                    mov.emisorApellido,
-                    mov.emisorSegundoApellido
-                ].filter(p => p && p.trim() !== '');
+                const emisorPartes = [mov.emisorNombre, mov.emisorSegundoNombre, mov.emisorApellido, mov.emisorSegundoApellido].filter(p => p && p.trim() !== '');
                 nombreCompleto = emisorPartes.join(' ');
             }
-            
             return {
                 ...mov,
-                tipo: esEnvio ? 'Envío realizado' : 'Envío recibido',
-                nombreContacto: nombreCompleto, // Nombre completo para movimientos
-                telefonoContacto: esEnvio ? mov.receptorTelefono : mov.emisorTelefono,
+                nombreContacto: nombreCompleto,
+                emisor: esEnvio ? userPhone : (mov.emisorTelefono || 'Desconocido'), 
                 montoMostrar: esEnvio ? `- $${mov.monto}` : `+ $${mov.monto}`,
-                emisor: mov.emisorTelefono,
-                fecha: mov.fecha
+                esQR: false
             };
         });
-
-        res.render('movimientos', { 
-            usuario: req.session.usuario,
-            movimientos: movimientosProcesados
+        
+        const procesadosQR = movimientosQR.map(mov => {
+            return {
+                ...mov,
+                nombreContacto: mov.qrUsado.nombre || 'Comercio',
+                emisor: userPhone,
+                montoMostrar: `- $${mov.monto}`,
+                referencia: mov.referencia,
+                esQR: true
+            };
+        });
+        
+        let todosLosMovimientos = [...procesadosRegulares, ...procesadosQR]
+            .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+            
+        if (filtro === 'today') {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            todosLosMovimientos = todosLosMovimientos.filter(m => {
+                const date = new Date(m.fecha);
+                date.setHours(0, 0, 0, 0);
+                return date.getTime() === today.getTime();
+            });
+        }
+        
+        if (search) {
+            todosLosMovimientos = todosLosMovimientos.filter(m => {
+                const nombreSeguro = m.nombreContacto ? m.nombreContacto.toLowerCase() : '';
+                const refSegura = m.referencia ? m.referencia.toLowerCase() : '';
+                return nombreSeguro.includes(search) || refSegura.includes(search);
+            });
+        }
+        
+        const startIndex = (page - 1) * limit;
+        const endIndex = page * limit;
+        const movimientosPaginados = todosLosMovimientos.slice(startIndex, endIndex);
+        
+        const hayMas = endIndex < todosLosMovimientos.length;
+        
+        res.json({
+            success: true,
+            movimientos: movimientosPaginados,
+            hayMas: hayMas
         });
 
     } catch (error) {
-        console.error('Error cargando movimientos:', error);
-        req.session.error = 'Error al cargar movimientos';
-        res.redirect('/dashboard');
+        console.error('Error cargando API movimientos:', error);
+        res.status(500).json({ success: false, error: 'Error interno' });
     }
 });
 
@@ -185,10 +218,8 @@ router.get('/comprobante/:referencia', async (req, res) => {
 
         const esEnvio = transferencia.emisor.toString() === req.session.usuario.id;
         
-        // Construir nombre completo para movimientos
         let nombreCompleto = '';
         if (esEnvio) {
-            // Para envíos: mostramos el nombre completo del receptor
             const receptorPartes = [
                 transferencia.receptorNombre,
                 transferencia.receptorSegundoNombre,
@@ -197,7 +228,6 @@ router.get('/comprobante/:referencia', async (req, res) => {
             ].filter(p => p && p.trim() !== '');
             nombreCompleto = receptorPartes.join(' ');
         } else {
-            // Para recibos: mostramos el nombre completo del emisor
             const emisorPartes = [
                 transferencia.emisorNombre,
                 transferencia.emisorSegundoNombre,
@@ -220,7 +250,7 @@ router.get('/comprobante/:referencia', async (req, res) => {
         const comprobante = {
             tipo: esEnvio ? 'Envío realizado' : 'Envío recibido',
             de: esEnvio ? 'Para' : 'De',
-            receptorNombre: nombreCompleto, // Nombre completo desde movimientos
+            receptorNombre: nombreCompleto,
             receptorTelefono: esEnvio ? transferencia.receptorTelefono : transferencia.emisorTelefono,
             monto: transferencia.monto,
             fecha: fechaFormateada,
@@ -349,7 +379,6 @@ router.post('/transferir', async (req, res) => {
             throw new Error('Error al actualizar saldos');
         }
 
-        // Guardar TODOS los campos en la transacción
         const transferencia = new Transaction({
             emisor: emisor._id,
             emisorTelefono: emisor.telefono,
@@ -383,11 +412,10 @@ router.post('/transferir', async (req, res) => {
         
         req.session.usuario.saldo = emisorActualizado.saldo;
             
-        // Guardar datos del comprobante (solo primer nombre y primer apellido)
         req.session.comprobante = {
             referencia: transferencia.referencia,
             monto: montoNumerico,
-            receptorNombre: `${receptor.nombre} ${receptor.apellido}`, // Solo primer nombre y primer apellido
+            receptorNombre: `${receptor.nombre} ${receptor.apellido}`,
             receptorTelefono: receptor.telefono,
             fecha: fechaFormateada,
             mensaje: mensaje,
