@@ -1,5 +1,5 @@
 {
-  "name": "billetera v2",
+  "name": "dark-wallet",
   "version": "1.0.0",
   "description": "",
   "main": "app.js",
@@ -16,6 +16,7 @@
     "dotenv": "^16.0.3",
     "ejs": "^4.0.1",
     "express": "^5.2.1",
+    "express-basic-auth": "^1.2.1",
     "express-session": "^1.19.0",
     "html2canvas": "^1.4.1",
     "method-override": "^3.0.0",

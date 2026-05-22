@@ -23,6 +23,18 @@ body {
     overscroll-behavior-y: contain;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+input, textarea {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
 }
 .app-shell {
     width: 100%;
@@ -560,7 +572,7 @@ body {
     margin: 25px 0 10px;
 }
 
-/* Inputs Estilo Nequi */
+/* Inputs Estilo Wallet */
 .nq-input-group ,
 .qr-input-group {
     background: #fbf7fb;
@@ -724,7 +736,7 @@ body {
     font-weight: 600;
 }
 
-/* Tarjeta Origen (Disponible) */
+/* Tarjeta Origen (Disponible) 
 .nq-source-card {
     border: 1px solid #eee;
     border-radius: 8px;
@@ -734,6 +746,7 @@ body {
     justify-content: space-between;
     box-shadow: 0 4px 6px -2px rgba(0, 0, 0, 0.15);
 }
+*/
 .nq-source-left {
     display: flex;
     align-items: center;
@@ -770,31 +783,6 @@ body {
     background: white;
     box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
 }
-.nq-btn-primary {
-    width: 100%;
-    background: #da0081;
-    color: white;
-    font-weight: 600;
-    font-size: 16px;
-    padding: 14px;
-    border-radius: 5px;
-    border: none;
-    cursor: pointer;
-}
-.nq-btn-primary:active {
-    transform: scale(0.98);
-}
-
-.nq-btn-outline {
-    width: 100%;
-    background: white;
-    color: #240030;
-    border: 1px solid #ccc;
-    font-weight: 600;
-    padding: 14px;
-    border-radius: 25px;
-    margin-top: 10px;
-}
 
 /* --- Modal Confirmación (Bottom Sheet) --- */
 .nq-modal-overlay-nq {
@@ -803,7 +791,7 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.5);
+    background: white;
     z-index: 2000;
     display: none;
     justify-content: center;
@@ -814,17 +802,185 @@ body {
     display: flex;
 }
 
-/* Bottom Sheet */
 .nq-bottom-sheet {
     background: white;
     width: 100%;
-    max-width: 450px;
-    border-top-left-radius: 30px;
-    border-top-right-radius: 30px;
-    padding: 20px 25px 30px 25px;
+    height: 100%;
+    max-width: none;
+    border-radius: 0;
+    padding: 20px 24px 30px 24px;
     animation: slideUp 0.3s ease;
     position: relative;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+}
+
+.nq-confirm-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    padding-top: 8px;
+}
+
+.nq-confirm-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.nq-close-mini {
+    background: none;
+    border: none;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #666;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: all 0.2s;
+    padding: 0;
+}
+
+.nq-summary-container {
+    flex: 1;
+    margin-bottom: 32px;
+}
+
+.nq-summary-subtitle {
+    font-size: 14px;
+    font-weight: 500;
+    color: #999;
+    margin-bottom: 24px;
+    letter-spacing: 0.3px;
+}
+
+.nq-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.nq-summary-label {
+    font-size: 15px;
+    color: #666;
+    font-weight: 400;
+}
+
+.nq-summary-value {
+    font-size: 20px;
+    color: #1a1a1a;
+    font-weight: 500;
+    text-align: right;
+    max-width: 60%;
+    word-break: break-word;
+}
+
+.nq-summary-divider {
+    height: 1px;
+    background: #e5e5e5;
+    margin: 24px 0;
+}
+
+/* Nueva sección de origen - vertical con borde */
+.nq-source-section {
+    margin: 24px 0;
+}
+
+.nq-source-label-text {
+    font-size: 15px;
+    color: #666;
+    font-weight: 400;
+    margin-bottom: 12px;
+}
+
+.nq-source-card {
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+}
+
+.nq-source-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.nq-source-text {
+    font-size: 16px;
+    color: #1a1a1a;
+    font-weight: 500;
+}
+
+.nq-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e5e5;
+}
+
+.nq-total-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.nq-total-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #da0081;
+}
+
+.nq-confirm-actions {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 20px;
+}
+
+.nq-btn-primary {
+    width: 100%;
+    background: #da0081;
+    color: white;
+    font-weight: 600;
+    font-size: 16px;
+    padding: 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+.nq-btn-primary:active {
+    transform: scale(0.98);
+}
+
+.nq-btn-outline {
+    width: 100%;
+    background: white;
+    color: #240030;
+    border: 1px solid #ddd;
+    font-weight: 600;
+    padding: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.nq-btn-outline:active {
+    transform: scale(0.98);
 }
 
 @keyframes slideUp {
@@ -836,56 +992,7 @@ body {
     }
 }
 
-/* Handle (línea superior) */
-.nq-sheet-handle {
-    width: 40px;
-    height: 4px;
-    background: #e0e0e0;
-    border-radius: 2px;
-    margin: 0 auto 15px auto;
-}
 
-/* Header */
-.nq-confirm-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    position: relative;
-}
-
-.nq-confirm-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #1e142c;
-    margin-top: 20px;
-    margin-bottom: 10px;
-    margin-left: -5px;
-    line-height: 1.3;
-}
-
-/* Botón de cerrar mini */
-.nq-close-mini {
-    border: none;
-    width: 32px;
-    height: 32px;
-    margin-top: -40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    color: #1e142c;
-    cursor: pointer;
-    transition: all 0.2s;
-    padding: 0;
-    line-height: 1;
-}
-
-.nq-close-mini:hover {
-    background: #eae0f0;
-    color: #240030;
-}
-
-/* Detalles de confirmación */
 .nq-confirm-details {
     margin-bottom: 25px;
 }
@@ -905,7 +1012,6 @@ body {
     line-height: 1.4;
 }
 
-/* Para el nombre con asteriscos (como en la imagen) */
 .nq-value-name {
     font-size: 16px;
     color: #240030;
@@ -959,36 +1065,24 @@ body {
         8px 8px 0 rgba(255, 255, 255, 0.3);
 }
 
-/* Acciones */
+/* Acciones 
 .nq-confirm-actions {
-    margin-top: 25px;
     display: flex;
     flex-direction: column;
+    margin-top: 25px;
     gap: 10px;
+}
+*/
+.nq-confirm-actions {
+    margin-top: auto; /* Empuja los botones hacia abajo */
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 20px;
 }
 
 .nq-btn-primary:hover {
     background: #bf0070;
-}
-
-.nq-btn-outline {
-    background: transparent;
-    color: #240030;
-    border: 1px solid #0e0d0d;
-    border-radius: 5px;
-    padding: 14px 20px;
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-    width: 100%;
-    text-align: center;
-}
-
-.nq-btn-outline:hover {
-    background: #f5f0f7;
-    border-color: #da0081;
-    color: #da0081;
 }
 
 .mt-3 {

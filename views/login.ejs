@@ -5,13 +5,13 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
         :root {
-            --nequi-dark: #240030;
-            --nequi-magenta: #E10075;
-            --nequi-light-purple: #351a35;
+            --wallet-dark: <%= config.colors.color1 %>;
+            --wallet-magenta: <%= config.colors.color2 %>;
+            --wallet-light-purple: #351a35;
         }
         body {
             font-family: 'Manrope', sans-serif;
-            background-color: var(--nequi-dark);
+            background-color: var(--wallet-dark);
             color: white;
             margin: 0;
             padding: 0;
@@ -50,7 +50,7 @@
             pointer-events: none;
         }
         .input-group {
-            background-color: var(--nequi-light-purple);
+            background-color: var(--wallet-light-purple);
             border-radius: 6px;
             display: flex;
             align-items: center;
@@ -69,38 +69,31 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-.keypad-btn {
-    height: 60px;
-    width: 60px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    font-weight: 400;
-    border-radius: 10px;
-    transition: background 0.2s;
-    cursor: pointer;
-    background: transparent;
-    border: none;
-    color: white;
-    
-    /* Evita el destello por defecto de los navegadores móviles al tocar */
-    -webkit-tap-highlight-color: transparent; 
-}
-
-/* 1. Efecto HOVER: Solo se aplicará en PC / dispositivos con ratón */
-@media (hover: hover) {
-    .keypad-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
-    }
-}
-
-/* 2. Efecto ACTIVE: Se aplica cuando mantienes presionado (tanto en PC como en Móvil) */
-.keypad-btn:active {
-    background: rgba(255, 255, 255, 0.2); /* Un poco más visible al tocar */
-}
-
+        .keypad-btn {
+            height: 60px;
+            width: 60px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 400;
+            border-radius: 10px;
+            transition: background 0.2s;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            color: white;
+            -webkit-tap-highlight-color: transparent; 
+        }
+        @media (hover: hover) {
+            .keypad-btn:hover {
+                background: rgba(255, 255, 255, 0.1);
+            }
+        }
+        .keypad-btn:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
         .pin-dot {
             width: 60px;
             height: 60px;
@@ -109,7 +102,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--nequi-magenta);
+            color: var(--wallet-magenta);
             font-size: 26px;
             font-weight: bold;
         }
@@ -133,169 +126,162 @@
             margin-top: 8px;
             text-align: center;
         }
-/* --- ESTILOS DEL SPLASH SCREEN --- */
-.splash-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100vh;
-    background: linear-gradient(135deg, #240030 0%, #17001f 100%); /* Morado oscuro Nequi */
-    z-index: 999999; /* Por encima de TODO */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transition: opacity 0.6s cubic-bezier(0.8, 0, 0.2, 1), transform 0.6s cubic-bezier(0.8, 0, 0.2, 1);
-}
-
-/* Clase para cuando desaparece */
-.splash-container.hide {
-    opacity: 0;
-    pointer-events: none;
-    transform: scale(1.05); /* Ligero zoom al desaparecer */
-}
-
-.splash-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 24px;
-}
-
-/* --- LOGO Y ONDAS --- */
-.logo-wrapper {
-    position: relative;
-    width: 100px;
-    height: 100px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.app-icon {
-    width: 72px;
-    height: 72px;
-    background-color: #da0081; /* Rosado vibrante */
-    border-radius: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 10px 25px rgba(218, 0, 129, 0.4);
-    position: relative;
-    z-index: 10;
-    /* Animación de entrada */
-    animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-    transform: scale(0);
-}
-
-.icon-letter {
-    color: white;
-    font-size: 40px;
-    font-weight: 800;
-    font-family: sans-serif;
-}
-
-/* Animación de las ondas detrás del logo */
-.ripple-1, .ripple-2 {
-    position: absolute;
-    width: 72px;
-    height: 72px;
-    background-color: #da0081;
-    border-radius: 20px;
-    z-index: 5;
-    opacity: 0;
-}
-
-.ripple-1 { animation: rippleAnim 2s infinite ease-out 0.8s; }
-.ripple-2 { animation: rippleAnim 2s infinite ease-out 1.8s; }
-
-/* --- TEXTO --- */
-.app-name {
-    color: white;
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    opacity: 0;
-    transform: translateY(15px);
-    animation: fadeUp 0.6s ease forwards 0.5s;
-}
-
-/* --- PUNTOS DE CARGA --- */
-.loading-dots {
-    display: flex;
-    gap: 8px;
-    margin-top: 20px;
-    opacity: 0;
-    animation: fadeIn 0.5s ease forwards 1s;
-}
-
-.dot {
-    width: 10px;
-    height: 10px;
-    background-color: #a5e4d2; /* Verde menta (contraste) */
-    border-radius: 50%;
-    animation: dotBounce 1.4s infinite ease-in-out both;
-}
-
-.dot:nth-child(1) { animation-delay: -0.32s; }
-.dot:nth-child(2) { animation-delay: -0.16s; }
-
-/* --- KEYFRAMES (Las animaciones puras) --- */
-@keyframes popIn {
-    0% { transform: scale(0); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
-}
-
-@keyframes fadeUp {
-    0% { transform: translateY(15px); opacity: 0; }
-    100% { transform: translateY(0); opacity: 1; }
-}
-
-@keyframes fadeIn {
-    to { opacity: 1; }
-}
-
-@keyframes rippleAnim {
-    0% { transform: scale(1); opacity: 0.6; }
-    100% { transform: scale(2.5); opacity: 0; }
-}
-
-@keyframes dotBounce {
-    0%, 80%, 100% { transform: scale(0); }
-    40% { transform: scale(1); }
-}
-
+        .splash-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #240030 0%, #17001f 100%);
+            z-index: 999999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.6s cubic-bezier(0.8, 0, 0.2, 1), transform 0.6s cubic-bezier(0.8, 0, 0.2, 1);
+        }
+        .splash-container.hide {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.05);
+        }
+        .splash-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+        .logo-wrapper {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .app-icon {
+            width: 72px;
+            height: 72px;
+            background-color: #da0081;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 25px rgba(218, 0, 129, 0.4);
+            position: relative;
+            z-index: 10;
+            animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform: scale(0);
+        }
+        .icon-letter {
+            color: white;
+            font-size: 40px;
+            font-weight: 800;
+            font-family: sans-serif;
+        }
+        .ripple-1, .ripple-2 {
+            position: absolute;
+            width: 72px;
+            height: 72px;
+            background-color: #da0081;
+            border-radius: 20px;
+            z-index: 5;
+            opacity: 0;
+        }
+        .ripple-1 { animation: rippleAnim 2s infinite ease-out 0.8s; }
+        .ripple-2 { animation: rippleAnim 2s infinite ease-out 1.8s; }
+        .app-name {
+            color: white;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            opacity: 0;
+            transform: translateY(15px);
+            animation: fadeUp 0.6s ease forwards 0.5s;
+        }
+        .loading-dots {
+            display: flex;
+            gap: 8px;
+            margin-top: 20px;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards 1s;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            background-color: #a5e4d2;
+            border-radius: 50%;
+            animation: dotBounce 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fadeUp {
+            0% { transform: translateY(15px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        @keyframes rippleAnim {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .progress-circle {
+            transform: rotate(-90deg);
+        }
+        .progress-circle circle {
+            fill: none;
+            stroke-width: 4;
+            stroke-linecap: round;
+        }
+        .progress-circle .bg {
+            stroke: rgba(225, 0, 117, 0.2);
+        }
+        .progress-circle .progress {
+            stroke: #E10075;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            transition: stroke-dashoffset 1s linear;
+        }
     </style>
     <link rel="stylesheet" href="/css/loader.css">
 </head>
 <body>
     <div class="app-container">
         
-        <!-- PANTALLA 1: NÚMERO DE CELULAR -->
         <section id="screen-phone" class="screen">
-            <!-- Header superior -->
             <div class="flex justify-between items-center mt-2">
                 <div class="dynamic-key flex items-center gap-2">
-                    <div class="relative w-6 h-6 rounded-full border-2 border-[#E10075] flex items-center justify-center">
-                        <div class="w-4 h-4 rounded-full bg-[#E10075] opacity-60"></div>
+                    <div class="relative w-7 h-7 flex items-center justify-center">
+                        <svg class="progress-circle" width="28" height="28" viewBox="0 0 36 36">
+                            <circle class="bg" cx="18" cy="18" r="16"></circle>
+                            <circle id="dynamic-key-loader" class="progress" cx="18" cy="18" r="16"></circle>
+                        </svg>
+                        <div class="absolute w-4 h-4 rounded-full bg-[#E10075] opacity-40"></div>
                     </div>
                     <div>
                         <p class="text-[8px] text-gray-400 font-bold uppercase leading-none mb-0.5">Clave dinámica</p>
-                        <span class="text-[13px] font-bold tracking-widest leading-none"><%= dynamicKey || '1234' %></span>
+                        <span id="dynamic-key-text" class="text-[13px] font-bold tracking-widest leading-none">0000</span>
                     </div>
-                    <i data-lucide="copy" class="w-4 h-4 text-gray-400 ml-1"></i>
+                    <i data-lucide="copy" class="w-4 h-4 text-gray-400 ml-1 cursor-pointer active:scale-90 transition-transform" onclick="copyDynamicKey()"></i>
                 </div>
                 <button class="help-btn flex items-center gap-2">
                     <i data-lucide="help-circle" class="w-4 h-4"></i> Ayuda
                 </button>
             </div>
 
-            <!-- Logo (Espacio Central) -->
             <div class="flex-1 flex flex-col items-center justify-center pb-20">
                 <div id="logo-container" class="w-full max-w-[180px]">
                     <svg viewBox="0 0 100 40" fill="white" xmlns="http://www.w3.org/2000/svg">
                         <rect x="0" y="15" width="8" height="8" fill="#E10075" />
-                        <text x="12" y="32" font-family="Manrope" font-weight="800" font-size="28" fill="white">Nequi</text>
+                        <text x="12" y="32" font-family="Manrope" font-weight="800" font-size="28" fill="white">Wallet</text>
                     </svg>
                 </div>
                 <div id="phone-error" class="error-message hidden"></div>
@@ -319,7 +305,6 @@
                     </div>
                 </form>
 
-                <!-- Footer debajo de los botones -->
                 <div class="flex justify-between items-center mt-6 px-1">
                     <div class="flex items-center gap-2 text-gray-400">
                         <i data-lucide="smartphone" class="w-4 h-4"></i>
@@ -335,7 +320,6 @@
             </div>
         </section>
 
-        <!-- PANTALLA 2: PIN DE SEGURIDAD -->
         <section id="screen-pin" class="screen screen-hidden-right">
             <div class="flex items-center mt-2 mb-8">
                 <button onclick="goToPhoneScreen()" class="p-2 -ml-2">
@@ -360,7 +344,6 @@
                 <div id="pin-error" class="error-message mt-4 hidden"></div>
             </div>
 
-            <!-- Teclado Numérico (Abajo) -->
             <div class="grid grid-cols-3 gap-y-2 mt-auto pb-6">
                 <button type="button" class="keypad-btn" onclick="typePin('1')">1</button>
                 <button type="button" class="keypad-btn" onclick="typePin('2')">2</button>
@@ -391,12 +374,10 @@
               <div class="ripple-1"></div>
               <div class="ripple-2"></div>
               <div class="app-icon">
-                  <span class="icon-letter">N</span>
+                  <span class="icon-letter">D</span>
               </div>
           </div>
-          
-          <h1 class="app-name">Nequi Dark</h1>
-          
+          <h1 class="app-name"><%= config.appName %></h1>
           <div class="loading-dots">
               <div class="dot"></div>
               <div class="dot"></div>
@@ -405,7 +386,6 @@
       </div>
     </div>
 
-    <!-- Formulario oculto para login tradicional (fallback) -->
     <form id="loginForm" action="/login" method="POST" style="display: none;">
         <input type="hidden" name="telefono" id="hiddenTelefono">
         <input type="hidden" name="pin" id="hiddenPin">
@@ -413,7 +393,7 @@
 
     <div id="pwa-install-banner" class="hidden fixed bottom-0 left-0 w-full bg-white rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-[100000] p-6 transform transition-transform translate-y-full duration-300">
         <div class="flex items-center gap-4 mb-4">
-            <div class="w-12 h-12 bg-[#da0081] rounded-xl flex items-center justify-center text-white font-bold text-xl">N</div>
+            <div class="w-12 h-12 bg-[#da0081] rounded-xl flex items-center justify-center text-white font-bold text-xl">D</div>
             <div>
                 <h3 class="font-bold text-lg text-gray-800">Instala la App</h3>
                 <p class="text-sm text-gray-500">Para ver en pantalla completa.</p>
@@ -424,6 +404,7 @@
             <button id="btn-pwa-install" class="flex-1 bg-[#da0081] text-white py-3 rounded-2xl font-bold">Instalar</button>
         </div>
     </div>
+
     <div id="pwa-update-toast" class="hidden fixed top-5 left-1/2 transform -translate-x-1/2 w-[90%] bg-gray-900 text-white p-4 rounded-2xl shadow-2xl z-[100000] flex justify-between items-center">
         <div class="flex items-center gap-3">
             <i data-lucide="refresh-cw" class="w-5 h-5 text-[#da0081]"></i>
@@ -433,6 +414,7 @@
     </div>
 
     <%- include("partials/loader") %>
+
     <script>
       let deferredPrompt;
       let newWorker;
@@ -448,12 +430,10 @@
           window.addEventListener('load', () => {
               navigator.serviceWorker.register('/sw.js').then(reg => {
                   console.log('Service Worker registrado');
-                  
                   if (reg.waiting) {
                       newWorker = reg.waiting;
                       mostrarAvisoActualizacion();
                   }
-                  
                   reg.addEventListener('updatefound', () => {
                       newWorker = reg.installing;
                       newWorker.addEventListener('statechange', () => {
@@ -464,7 +444,6 @@
                   });
               });
           });
-          
           let refreshing = false;
           navigator.serviceWorker.addEventListener('controllerchange', () => {
               if (!refreshing) {
@@ -477,7 +456,6 @@
       window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
           deferredPrompt = e;
-          
           setTimeout(() => {
               installBanner.classList.remove('hidden');
               setTimeout(() => installBanner.classList.remove('translate-y-full'), 50);
@@ -488,11 +466,9 @@
           btnInstall.addEventListener('click', async () => {
               installBanner.classList.add('translate-y-full');
               setTimeout(() => installBanner.classList.add('hidden'), 300);
-              
               if (deferredPrompt) {
                   deferredPrompt.prompt();
                   const { outcome } = await deferredPrompt.userChoice;
-                  console.log(`El usuario ${outcome === 'accepted' ? 'aceptó' : 'rechazó'} la instalación`);
                   deferredPrompt = null;
               }
           });
@@ -517,9 +493,7 @@
               }
           });
       }
-      
-    </script>
-    <script>
+
       lucide.createIcons();
       
       let currentPin = "";
@@ -536,59 +510,40 @@
       const hiddenPin = document.getElementById('hiddenPin');
       const loginForm = document.getElementById('loginForm');
       
-      phoneScreen.classList.remove('screen-hidden-left');
-      pinScreen.classList.add('screen-hidden-right');
-      resetPin();
-      hideError('phone');
-      hideError('pin');
-      
       async function verifyPhone() {
           const phone = phoneInput.value.replace(/\s/g, '');
-          
           if (!phone || phone.length < 10) {
               showError('phone', 'Ingresa un número de teléfono válido (10 dígitos)');
               return;
           }
-          
           localStorage.setItem('savedPhone', phone);
-          
           btnText.classList.add('hidden');
           btnLoader.classList.remove('hidden');
           btnEntra.disabled = true;
-          hideError('phone');
-      
           try {
               const response = await fetch('/buscar-usuario', {
                   method: 'POST',
-                  headers: {
-                      'Content-Type': 'application/json'
-                  },
+                  headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ telefono: phone })
               });
-      
               const data = await response.json();
-      
               if (data.success) {
                   verifiedPhone = phone;
-                  
                   phoneScreen.classList.add('screen-hidden-left');
                   pinScreen.classList.remove('screen-hidden-right');
                   resetPin();
-                  hideError('pin');
-                  
                   setTimeout(() => {
                       btnText.classList.remove('hidden');
                       btnLoader.classList.add('hidden');
                       btnEntra.disabled = false;
                   }, 400);
               } else {
-                  showError('phone', 'Número no registrado en Nequi');
+                  showError('phone', 'Número no registrado en la Wallet');
                   btnText.classList.remove('hidden');
                   btnLoader.classList.add('hidden');
                   btnEntra.disabled = false;
               }
           } catch (error) {
-              console.error('Error:', error);
               showError('phone', 'Error de conexión');
               btnText.classList.remove('hidden');
               btnLoader.classList.add('hidden');
@@ -600,7 +555,6 @@
           pinScreen.classList.add('screen-hidden-right');
           phoneScreen.classList.remove('screen-hidden-left');
           resetPin();
-          hideError('pin');
           verifiedPhone = "";
       }
       
@@ -608,9 +562,7 @@
           if (currentPin.length < 4) {
               currentPin += num;
               updatePinDots();
-              if (currentPin.length === 4) {
-                  verifyPin();
-              }
+              if (currentPin.length === 4) verifyPin();
           }
       }
       
@@ -618,29 +570,20 @@
           if (currentPin.length > 0) {
               currentPin = currentPin.slice(0, -1);
               updatePinDots();
-              hideError('pin');
           }
       }
       
       function resetPin() {
           currentPin = "";
           updatePinDots();
-          hideError('pin');
       }
       
       async function verifyPin() {
-          if (!verifiedPhone) {
-              showError('pin', 'Error: Número no verificado');
-              setTimeout(() => goToPhoneScreen(), 1500);
-              return;
-          }
-      
+          if (!verifiedPhone) return;
           hiddenTelefono.value = verifiedPhone;
           hiddenPin.value = currentPin;
           mostrarLoaderGlobal();
-          setTimeout(() => {
-            loginForm.submit();
-          }, 2000);
+          setTimeout(() => loginForm.submit(), 2000);
       }
       
       function updatePinDots() {
@@ -659,78 +602,90 @@
       }
       
       function showError(type, message) {
-          if (type === 'phone') {
-              phoneError.textContent = message;
-              phoneError.classList.remove('hidden');
-              
-              setTimeout(() => {
-                  phoneError.classList.add('hidden');
-              }, 3000);
-          } else {
-              pinError.textContent = message;
-              pinError.classList.remove('hidden');
-              
-              setTimeout(() => {
-                  pinError.classList.add('hidden');
-                  goToPhoneScreen();
-              }, 3000);
-          }
-      }
-      
-      function hideError(type) {
-          if (type === 'phone') {
-              phoneError.classList.add('hidden');
-          } else {
-              pinError.classList.add('hidden');
-          }
+          const err = type === 'phone' ? phoneError : pinError;
+          err.textContent = message;
+          err.classList.remove('hidden');
+          setTimeout(() => err.classList.add('hidden'), 3000);
       }
       
       phoneInput.addEventListener('input', function(e) {
           let value = e.target.value.replace(/\D/g, '');
           if (value.length > 10) value = value.slice(0, 10);
-          
-          if (value.length >= 7) {
-              value = value.slice(0, 3) + ' ' + value.slice(3, 6) + ' ' + value.slice(6);
-          } else if (value.length >= 4) {
-              value = value.slice(0, 3) + ' ' + value.slice(3);
-          }
-          
+          if (value.length >= 7) value = value.slice(0, 3) + ' ' + value.slice(3, 6) + ' ' + value.slice(6);
+          else if (value.length >= 4) value = value.slice(0, 3) + ' ' + value.slice(3);
           e.target.value = value;
-          
-          hideError('phone');
       });
     
-      phoneInput.addEventListener('keypress', function(e) {
-          if (e.key === 'Enter') {
-              e.preventDefault();
-              verifyPhone();
-          }
-      });
-    
-      <% if (locals.error) { %>
-          setTimeout(() => {
-              showError('pin', '<%= error %>');
-          }, 500);
-      <% } %>
-      
-      window.addEventListener('DOMContentLoaded', () => {
-          const savedPhone = localStorage.getItem('savedPhone');
-          if (savedPhone) {
-              phoneInput.value = savedPhone.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');;
-          }
-          
-          const splashDuration = 2500;
-          
-          setTimeout(() => {
-              const splashScreen = document.getElementById('splash-screen');
-              
-              if (splashScreen) {
-                  splashScreen.classList.add('hide');
+      // ============= CLAVE DINÁMICA =============
+      function generateDynamicKey() {
+          const key = Math.floor(100000 + Math.random() * 900000).toString();
+          const keyText = document.getElementById('dynamic-key-text');
+          if (keyText) keyText.textContent = key;
+      }
+
+      function copyDynamicKey() {
+          const keyText = document.getElementById('dynamic-key-text').textContent;
+          const icon = document.querySelector('.dynamic-key [data-lucide]');
+
+          navigator.clipboard.writeText(keyText).then(() => {
+              const copyIcon = document.querySelector('.dynamic-key [data-lucide="copy"]');
+              if (copyIcon) {
+                  copyIcon.setAttribute('data-lucide', 'check');
+                  copyIcon.classList.remove('text-gray-400');
+                  copyIcon.classList.add('text-[#00B754]');
+                  lucide.createIcons();
+
                   setTimeout(() => {
-                      splashScreen.style.display = 'none';
-                  }, 600);
+                      const checkIcon = document.querySelector('.dynamic-key [data-lucide="check"]');
+                      if (checkIcon) {
+                          checkIcon.setAttribute('data-lucide', 'copy');
+                          checkIcon.classList.remove('text-[#00B754]');
+                          checkIcon.classList.add('text-gray-400');
+                          lucide.createIcons();
+                      }
+                  }, 2000);
               }
-          }, splashDuration);
+          }).catch(err => {
+              console.error('Error al copiar: ', err);
+          });
+      }
+
+      function startDynamicKeyTimer() {
+          const loader = document.getElementById('dynamic-key-loader');
+          const duration = 60; // 60 segundos
+          let timeLeft = duration;
+          
+          // Longitud de la circunferencia del círculo (2 * PI * r)
+          // r = 16, C = 100.53. Usaremos 100 para simplificar.
+          const circumference = 100;
+          
+          generateDynamicKey();
+          
+          setInterval(() => {
+              timeLeft--;
+              if (timeLeft < 0) {
+                  timeLeft = duration;
+                  generateDynamicKey();
+              }
+              
+              const offset = (timeLeft / duration) * circumference;
+              if (loader) loader.style.strokeDashoffset = offset;
+          }, 1000);
+          
+          if (loader) loader.style.strokeDashoffset = circumference;
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+          startDynamicKeyTimer();
+          const savedPhone = localStorage.getItem('savedPhone');
+          if (savedPhone) phoneInput.value = savedPhone.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+          setTimeout(() => {
+              const splash = document.getElementById('splash-screen');
+              if (splash) {
+                  splash.classList.add('hide');
+                  setTimeout(() => splash.style.display = 'none', 600);
+              }
+          }, 2500);
       });
   </script>
 </body>

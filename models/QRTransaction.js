@@ -13,7 +13,7 @@ const qrTransactionSchema = new mongoose.Schema({
     },
     tipo: { 
         type: String, 
-        enum: ['nequi', 'breb'], 
+        enum: ['wallet', 'breb'], 
         required: true 
     },
     qrUsado: {

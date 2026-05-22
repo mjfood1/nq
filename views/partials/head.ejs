@@ -1,7 +1,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-<title>Nequi Dark</title>
+<title><%= config.appName %></title>
+<style>
+  :root {
+    --color1: <%= config.colors.color1 %>;
+    --color2: <%= config.colors.color2 %>;
+  }
+</style>
 <meta name="description" content="">
 <meta name="keywords" content="">
 <meta name="author" content="">
@@ -33,3 +39,12 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="manifest" href="/manifest.json">
+<script>
+  // Deshabilitar menú contextual (clic derecho / pulsación larga)
+  // excepto en campos de entrada para permitir copiar/pegar
+  document.addEventListener('contextmenu', function(e) {
+    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+    }
+  }, false);
+</script>

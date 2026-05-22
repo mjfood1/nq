@@ -1,4 +1,4 @@
-.nequi-global-loader {
+.dark-global-loader {
   display: none;
   position: fixed;
   top: 0;
@@ -11,7 +11,7 @@
   align-items: center;
 }
 
-.nequi-global-loader.show {
+.dark-global-loader.show {
   display: flex;
 }
 

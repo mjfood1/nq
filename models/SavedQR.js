@@ -8,7 +8,7 @@ const savedQRSchema = new mongoose.Schema({
     },
     tipo: { 
         type: String, 
-        enum: ['nequi', 'breb'], 
+        enum: ['wallet', 'breb'], 
         required: true 
     },
     qrData: { 
@@ -20,8 +20,8 @@ const savedQRSchema = new mongoose.Schema({
         type: String, 
         required: true 
     },
-    nequiData: {
-        telefono: { type: String, default: '00002' }, // Siempre 00002 para Nequi
+    walletData: {
+        telefono: { type: String, default: '00002' },
     },
     brebData: {
         llave: { type: String },

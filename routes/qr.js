@@ -55,8 +55,8 @@ router.post('/registrar-qr', async (req, res) => {
             tipo,
             qrData,
             nombre,
-            ...(tipo === 'nequi' ? {
-                nequiData: { telefono: '00002' }
+            ...(tipo === 'wallet' ? {
+                walletData: { telefono: '00002' }
             } : {
                 brebData: { llave, bancoDestino, numeroEmisor }
             })
@@ -117,10 +117,10 @@ router.post('/transferir-qr', async (req, res) => {
                 tipo: qrRegistrado.tipo
             },
             monto: montoNumerico,
-            ...(tipo === 'nequi' ? { telefonoDestino: telefono || '00002' } : {
+            numeroEmisor: emisor.telefono,
+            ...(tipo === 'wallet' ? { telefonoDestino: telefono || '00002' } : {
                 llave,
-                bancoDestino,
-                numeroEmisor: emisor.telefono
+                bancoDestino
             })
         });
         
@@ -143,10 +143,10 @@ router.post('/transferir-qr', async (req, res) => {
             referencia: transaction.referencia,
             monto: montoNumerico,
             nombre: qrRegistrado.nombre,
-            emisor: transaction.numeroEmisor,
+            emisor: emisor.telefono,
             fecha: fechaFormateada,
             mensaje: mensaje || '',
-            ...(tipo === 'nequi' ? { telefono: '00002' } : {
+            ...(tipo === 'wallet' ? { telefono: telefono || '00002' } : {
                 llave,
                 bancoDestino
             })
@@ -207,7 +207,7 @@ router.get('/comprobante-qr/:referencia', async (req, res) => {
             emisor: transaction.numeroEmisor || req.session.usuario.telefono,
             fecha: fechaFormateada,
             mensaje: transaction.mensaje || '', 
-            ...(transaction.tipo === 'nequi' ? { telefono: transaction.telefonoDestino } : {
+            ...(transaction.tipo === 'wallet' ? { telefono: transaction.telefonoDestino } : {
                 llave: transaction.llave,
                 bancoDestino: transaction.bancoDestino
             })

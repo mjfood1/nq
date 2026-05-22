@@ -88,9 +88,9 @@ function closeQrModal() {
     }
 }
 
-function openSendNequi() {
+function openSendWallet() {
     closeSendModal();
-    const view = document.getElementById('nequi-send-view');
+    const view = document.getElementById('wallet-send-view');
     if (view) {
         view.classList.add('active');
         document.body.style.overflow = "hidden";
@@ -109,8 +109,8 @@ function openSendNequi() {
     }
 }
 
-function closeSendNequi() {
-    const view = document.getElementById('nequi-send-view');
+function closeSendWallet() {
+    const view = document.getElementById('wallet-send-view');
     if (view) {
         view.classList.remove('active');
         document.body.style.overflow = "";
@@ -125,11 +125,11 @@ function closeSendBreb() {
 }
 
 function closeConfirmModal() {
-    document.getElementById('nequi-confirm-modal').classList.remove('show');
+    document.getElementById('wallet-confirm-modal').classList.remove('show');
 }
 
 function closeCreateUserModal() {
-    document.getElementById('nequi-create-user-modal').classList.remove('show');
+    document.getElementById('wallet-create-user-modal').classList.remove('show');
     document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
 }
 
@@ -328,12 +328,12 @@ function mostrarConfirmacionExistente(usuario, telefono, monto, mensaje) {
     document.getElementById('conf-name').innerText = nombreCompleto;
     
     document.getElementById('confirm-actions').innerHTML = `
-        <button onclick="executeTransaction()" id="btn-confirm-send" class="nq-btn-primary">Confirmar</button>
-        <button onclick="closeConfirmModal()" class="nq-btn-outline">Corrige algo</button>
+      <button onclick="executeTransaction()" id="btn-confirm-send" class="nq-btn-primary">Enviar</button>
+      <button onclick="closeConfirmModal()" class="nq-btn-outline">Corregir datos</button>
     `;
 
     window.transactionData = { telefonoDestino: telefono, monto, mensaje };
-    document.getElementById('nequi-confirm-modal').classList.add('show');
+    document.getElementById('wallet-confirm-modal').classList.add('show');
 }
 
 function mostrarFormularioCreacion(telefono, monto, mensaje) {
@@ -356,7 +356,7 @@ function mostrarFormularioCreacion(telefono, monto, mensaje) {
     
     document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
     
-    document.getElementById('nequi-create-user-modal').classList.add('show');
+    document.getElementById('wallet-create-user-modal').classList.add('show');
 }
 
 async function createNewUser() {
@@ -380,7 +380,7 @@ async function createNewUser() {
         return;
     }
     
-    const btn = document.querySelector('#nequi-create-user-modal .bg-\\[\\#00A884\\]');
+    const btn = document.querySelector('#wallet-create-user-modal .bg-\\[\\#00A884\\]');
     const originalText = btn.innerText;
     
     btn.innerHTML = '<span class="loader"></span> Creando...';
@@ -667,8 +667,8 @@ let scanInterval = null;
 let qrActivoTransferencia = null;
 
 function closeQRRegisterModal(tipo) {
-    if (tipo === 'nequi') {
-        document.getElementById('qr-register-nequi-modal').classList.remove('show');
+    if (tipo === 'wallet') {
+        document.getElementById('qr-register-wallet-modal').classList.remove('show');
     } else {
         document.getElementById('qr-register-breb-modal').classList.remove('show');
     }
@@ -677,11 +677,11 @@ function closeQRRegisterModal(tipo) {
 async function procesarQRTransferencia(tipo) {
     let formData;
     
-    if (tipo === 'nequi') {
-        const nombre = document.getElementById('qr-nequi-nombre').value.trim();
-        const monto = document.getElementById('qr-nequi-monto').value.replace(/[^\d]/g, '');
-        const mensaje = document.getElementById('qr-nequi-mensaje').value;
-        const qrData = document.getElementById('qr-nequi-code').value;
+    if (tipo === 'wallet') {
+        const nombre = document.getElementById('qr-wallet-nombre').value.trim();
+        const monto = document.getElementById('qr-wallet-monto').value.replace(/[^\d]/g, '');
+        const mensaje = document.getElementById('qr-wallet-mensaje').value;
+        const qrData = document.getElementById('qr-wallet-code').value;
         
         if (!nombre) {
             showToast('El nombre es obligatorio');
@@ -694,7 +694,7 @@ async function procesarQRTransferencia(tipo) {
         }
         
         formData = {
-            tipo: 'nequi',
+            tipo: 'wallet',
             qrData,
             nombre,
             monto: parseInt(monto),
@@ -768,7 +768,7 @@ async function procesarQRTransferencia(tipo) {
                 monto: formData.monto,
                 mensaje: formData.mensaje || '',
                 qrId: registerData.qrId,
-                ...(tipo === 'nequi' ? { telefono: '00002' } : {
+                ...(tipo === 'wallet' ? { telefono: '00002' } : {
                     llave: formData.llave,
                     bancoDestino: formData.bancoDestino,
                     numeroEmisor: formData.numeroEmisor
@@ -1203,11 +1203,11 @@ function mostrarQRRegistrado(qr, qrData) {
     let infoHTML = `
         <div class="bg-green-50 p-4 rounded-lg mb-4">
             <p class="font-semibold text-green-700 mb-2">✅ QR encontrado</p>
-            <p class="text-sm mb-1"><span class="font-medium">Tipo:</span> ${qr.tipo === 'nequi' ? 'Nequi' : 'Bre-B'}</p>
+            <p class="text-sm mb-1"><span class="font-medium">Tipo:</span> ${qr.tipo === 'wallet' ? 'Wallet' : 'Bre-B'}</p>
             <p class="text-sm mb-1"><span class="font-medium">Destinatario:</span> ${qr.nombre}</p>
     `;
     
-    if (qr.tipo === 'nequi') {
+    if (qr.tipo === 'wallet') {
         infoHTML += `<p class="text-sm"><span class="font-medium">Teléfono:</span> 00002</p>`;
     } else {
         infoHTML += `
@@ -1240,9 +1240,9 @@ function mostrarOpcionesRegistro(qrData) {
             <p class="text-sm">Selecciona el tipo de QR para registrarlo:</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
-            <button onclick="abrirRegistroQR('nequi', '${qrData}')" 
+            <button onclick="abrirRegistroQR('wallet', '${qrData}')" 
                     class="p-4 bg-[#00A884] text-white rounded-xl font-semibold hover:bg-[#008f6f] transition-colors">
-                Nequi
+                Wallet
             </button>
             <button onclick="abrirRegistroQR('breb', '${qrData}')" 
                     class="p-4 bg-[#0047AB] text-white rounded-xl font-semibold hover:bg-[#003580] transition-colors">
@@ -1268,9 +1268,9 @@ function mostrarOpcionesRegistro(qrData) {
             <p class="text-sm">Selecciona el tipo de QR para registrarlo:</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
-            <button onclick="abrirRegistroQR('nequi', '${qrData}')" 
+            <button onclick="abrirRegistroQR('wallet', '${qrData}')" 
                     class="p-4 bg-[#00A884] text-white rounded-xl font-semibold hover:bg-[#008f6f] transition-colors">
-                Nequi
+                Wallet
             </button>
             <button onclick="abrirRegistroQR('breb', '${qrData}')" 
                     class="p-4 bg-[#0047AB] text-white rounded-xl font-semibold hover:bg-[#003580] transition-colors">
@@ -1290,9 +1290,9 @@ function mostrarOpcionesRegistro(qrData) {
 function abrirRegistroQR(tipo, qrData) {
     closeQRScanner();
     
-    if (tipo === 'nequi') {
-        document.getElementById('qr-nequi-code').value = qrData;
-        document.getElementById('qr-register-nequi-modal').classList.add('show');
+    if (tipo === 'wallet') {
+        document.getElementById('qr-wallet-code').value = qrData;
+        document.getElementById('qr-register-wallet-modal').classList.add('show');
     } else {
         document.getElementById('qr-breb-code').value = qrData;
         document.getElementById('qr-register-breb-modal').classList.add('show');
@@ -1337,8 +1337,8 @@ function abrirFormularioTransferenciaQR() {
     document.getElementById('qr-transfer-msg').value = '';
 
     
-    if (qrActivoTransferencia.tipo === 'nequi') {
-        document.getElementById('qr-transfer-title').innerText = 'Envía plata a Nequi';
+    if (qrActivoTransferencia.tipo === 'wallet') {
+        document.getElementById('qr-transfer-title').innerText = 'Envía plata a Wallet';
         document.getElementById('qr-input-name').innerHTML = `
           <div class="qr-input-group">
             <label style="margin-bottom: 4px; display: block; top: 16px; font-size: 14px; color: #da0081">Nombre</label>
@@ -1348,7 +1348,7 @@ function abrirFormularioTransferenciaQR() {
           </div>`;
         document.getElementById('qr-transfer-amount-label').innerText = 'Cuanto';
         /*
-        document.getElementById('qr-transfer-key-label').innerText = 'Número Nequi';
+        document.getElementById('qr-transfer-key-label').innerText = 'Número de celular';
         document.getElementById('qr-transfer-key').value = '00002';
         */
     } else {
@@ -1394,9 +1394,9 @@ function mostrarConfirmacionQR() {
 
     document.getElementById('qr-conf-amount').innerText = `${montoText},00`;
 
-    if (qrActivoTransferencia.tipo === 'nequi') {
+    if (qrActivoTransferencia.tipo === 'wallet') {
         document.getElementById('qr-conf-name').innerText = qrActivoTransferencia.nombre;
-        document.getElementById('qr-conf-key-label').innerText = 'Número Nequi';
+        document.getElementById('qr-conf-key-label').innerText = 'Número de celular';
         document.getElementById('qr-conf-key').innerText = '00002';
         document.getElementById('qr-conf-banco-container').style.display = 'none';
     } else {
@@ -1433,7 +1433,7 @@ async function ejecutarTransferenciaQR() {
         monto: monto,
         mensaje: mensaje,
         qrId: qrActivoTransferencia._id,
-        ...(qrActivoTransferencia.tipo === 'nequi' ? { telefono: '00002' } : {
+        ...(qrActivoTransferencia.tipo === 'wallet' ? { telefono: '00002' } : {
             llave: qrActivoTransferencia.brebData.llave,
             bancoDestino: qrActivoTransferencia.brebData.bancoDestino,
             numeroEmisor: qrActivoTransferencia.brebData.numeroEmisor || ''

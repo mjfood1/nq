@@ -1,12 +1,28 @@
 require('dotenv').config();
 const express = require('express');
+const basicAuth = require('express-basic-auth');
 const mongoose = require('mongoose');
 const session = require('express-session');
 const methodOverride = require('method-override');
 const path = require('path');
+const config = require('./config');
 
 const app = express();
+/*
+app.use((req, res, next) => {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Powered-By', 'Secure-Server');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+});
 
+app.use(basicAuth({
+    users: { [process.env.AUTH_USER]: process.env.AUTH_PASS },
+    challenge: true,
+    unauthorizedResponse: 'Acceso no autorizado'
+}));
+*/
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = process.env.MONGODB_URI || '';
 
@@ -23,11 +39,16 @@ mongoose.connect(MONGODB_URI, mongooseOptions)
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+
+app.use((req, res, next) => {
+    res.locals.config = config;
+    next();
+});
+
 app.use(methodOverride('_method'));
 app.use(express.static(path.join(__dirname, 'public')));
-
 app.use(session({
-    secret: process.env.SECRET_SESSION_KEY || 'nequi_dark_demo',
+    secret: process.env.SECRET_SESSION_KEY || 'wallet_dark_demo',
     resave: false,
     saveUninitialized: false,
     rolling: true,

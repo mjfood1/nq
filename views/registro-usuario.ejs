@@ -3,7 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nequi Clon - Panel de Registro</title>
+    <title><%= config.appName %> - Panel de Registro</title>
+    <script>
+      document.addEventListener('contextmenu', function(e) {
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+        }
+      }, false);
+    </script>
     <style>
         @font-face {
             font-family: "Manrope";
@@ -43,6 +50,13 @@
             padding: 0;
             box-sizing: border-box;
             font-family: "Manrope", sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        input, textarea {
+            user-select: text !important;
+            -webkit-user-select: text !important;
         }
         body {
             background-color: var(--bg-body);

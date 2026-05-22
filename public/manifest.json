@@ -1,6 +1,6 @@
 {
-  "name": "Nequi Dark",
-  "short_name": "Nequi Dark",
+  "name": "Dark Wallet",
+  "short_name": "Dark Wallet",
   "description": "Tu app financiera - Versión demo",
   "start_url": "/login",
   "display": "standalone",
