@@ -1,5 +1,5 @@
 const config = {
-    appName: "Dark Wallet",
+    appName: "Demo Wallet",
     colors: {
         color1: "#240030",
         color2: "#da0081"

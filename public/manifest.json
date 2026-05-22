@@ -1,6 +1,6 @@
 {
-  "name": "Dark Wallet",
-  "short_name": "Dark Wallet",
+  "name": "Demo Wallet",
+  "short_name": "Demo Wallet",
   "description": "Tu app financiera - Versión demo",
   "start_url": "/login",
   "display": "standalone",

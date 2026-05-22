@@ -1,5 +1,11 @@
 # Dark Wallet
 
+> **⚠️ AVISO IMPORTANTE:** Esta es una **aplicación web demo** desarrollada exclusivamente con **fines educativos**. No es un servicio financiero real.
+
+## ⚖️ Descargo de Responsabilidad
+
+Este proyecto se proporciona "tal cual", sin garantías de ningún tipo. Los desarrolladores no se hacen responsables del uso indebido de esta aplicación. **No utilice datos reales, contraseñas personales o información financiera sensible en esta demo.** Todo el saldo y las transacciones dentro de la aplicación son ficticias y no tienen valor monetario real.
+
 Una aplicación web de billetera digital robusta que gestiona transferencias, saldos, historial de movimientos y pagos mediante códigos QR, con una interfaz moderna y oscura.
 
 ## 🚀 Características Principales
