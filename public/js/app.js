@@ -1,9 +1,76 @@
 // Inicializar Lucide
 lucide.createIcons();
 
+// ============= SONIDO DE TRANSFERENCIA =============
+const transferSound = new Audio('/assets/awo.mp3');
+transferSound.preload = 'auto';
+
+let transferSoundUnlocked = false;
+
+// Desbloquea el audio con el primer toque/click para que luego pueda sonar
+// sin que el navegador lo bloquee por políticas de autoplay.
+function unlockTransferSound() {
+    if (transferSoundUnlocked) return;
+    transferSoundUnlocked = true;
+
+    document.removeEventListener('click', unlockTransferSound);
+    document.removeEventListener('touchstart', unlockTransferSound);
+
+    transferSound.muted = true;
+    const p = transferSound.play();
+    if (p && p.then) {
+        p.then(() => {
+            transferSound.pause();
+            transferSound.currentTime = 0;
+            transferSound.muted = false;
+        }).catch(() => {
+            transferSound.muted = false;
+        });
+    } else {
+        transferSound.muted = false;
+    }
+}
+
+document.addEventListener('click', unlockTransferSound);
+document.addEventListener('touchstart', unlockTransferSound);
+
+function playTransferSound() {
+    try {
+        transferSound.pause();
+        transferSound.currentTime = 0;
+        transferSound.volume = 1;
+        const p = transferSound.play();
+        return p && p.then ? p : Promise.resolve();
+    } catch (error) {
+        return Promise.reject(error);
+    }
+}
+
+// Reproduce el sonido y redirige al comprobante cuando termina
+// (o después de 4s si el navegador no dispara "ended").
+function playTransferSoundAndRedirect(url) {
+    let redirected = false;
+
+    const go = () => {
+        if (redirected) return;
+        redirected = true;
+        window.location.href = url;
+    };
+
+    playTransferSound().then(() => {
+        transferSound.addEventListener('ended', go, { once: true });
+        setTimeout(go, 4000);
+    }).catch(() => {
+        go();
+    });
+}
+
 // ============= BALANCE =============
 const USER_BALANCE = window.userData?.balance || 0;
-const formattedBalance = new Intl.NumberFormat("es-CO").format(USER_BALANCE);
+const formattedBalance = new Intl.NumberFormat("es-CO", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+}).format(USER_BALANCE);
 let visible = false;
 
 function toggleBalance() {
@@ -11,22 +78,18 @@ function toggleBalance() {
 
     const balMain = document.getElementById("bal-main");
     const balTotal = document.getElementById("bal-total");
-    const balanceTotal = document.getElementById("balance-total");
-    const ratingStars = document.getElementById("rating-stars");
     const eyeBtn = document.getElementById("eye-btn");
+
+    if (!balMain || !balTotal) return;
 
     if (visible) {
         balMain.innerText = formattedBalance;
         balTotal.innerText = formattedBalance;
-        balanceTotal.classList.remove("hidden");
-        ratingStars.classList.add("hidden");
-        eyeBtn.innerHTML = '<i data-lucide="eye-off" class="w-4 h-4"></i>';
+        if (eyeBtn) eyeBtn.innerHTML = '<i data-lucide="eye-off" class="w-4 h-4"></i>';
     } else {
         balMain.innerText = "*****";
         balTotal.innerText = "*****";
-        balanceTotal.classList.add("hidden");
-        ratingStars.classList.remove("hidden");
-        eyeBtn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i>';
+        if (eyeBtn) eyeBtn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i>';
     }
     lucide.createIcons();
 }
@@ -473,9 +536,9 @@ async function executeTransaction() {
         if (contentType && contentType.includes('application/json')) {
             const data = await response.json();
             if (data.redirect) {
-                window.location.href = data.redirect;
+                playTransferSoundAndRedirect(data.redirect);
             } else if (data.success) {
-                window.location.href = data.redirect || '/comprobante?origen=transferencia';
+                playTransferSoundAndRedirect(data.redirect || '/comprobante?origen=transferencia');
             } else {
                 showToast(data.error || 'Error al realizar la transferencia');
                 btn.innerHTML = originalText;
@@ -483,7 +546,7 @@ async function executeTransaction() {
                 closeConfirmModal();
             }
         } else if (response.redirected) {
-            window.location.href = response.url;
+            playTransferSoundAndRedirect(response.url);
         } else {
             const text = await response.text();
             showToast(text || 'Error al realizar la transferencia');
@@ -527,14 +590,14 @@ async function ejecutarTransferenciaDirecta() {
         if (contentType && contentType.includes('application/json')) {
             const data = await response.json();
             if (data.redirect) {
-                window.location.href = data.redirect;
+                playTransferSoundAndRedirect(data.redirect);
             } else if (data.success) {
-                window.location.href = data.redirect || '/comprobante?origen=transferencia';
+                playTransferSoundAndRedirect(data.redirect || '/comprobante?origen=transferencia');
             } else {
                 showToast(data.error || 'Error al realizar la transferencia');
             }
         } else if (response.redirected) {
-            window.location.href = response.url;
+            playTransferSoundAndRedirect(response.url);
         } else {
             showToast('Error al realizar la transferencia');
         }
@@ -780,7 +843,7 @@ async function procesarQRTransferencia(tipo) {
         
         if (transferData.success) {
             showToast('✅ Transferencia exitosa');
-            window.location.href = transferData.redirect || '/comprobante-qr';
+            playTransferSoundAndRedirect(transferData.redirect || '/comprobante-qr');
         } else {
             showToast(transferData.error || 'Error en la transferencia');
             btn.innerHTML = originalText;
@@ -1450,7 +1513,7 @@ async function ejecutarTransferenciaQR() {
         const data = await response.json();
 
         if (data.success) {
-            window.location.href = data.redirect || '/comprobante-qr';
+            playTransferSoundAndRedirect(data.redirect || '/comprobante-qr');
         } else {
             showToast(data.error || 'Error en la transferencia');
             btn.innerHTML = originalText;

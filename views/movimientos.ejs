@@ -48,7 +48,7 @@
         .search-container {
             background: #f9f7fa;
             border-radius: 8px;
-            padding: 12px 16px;
+            padding: 10px 14px;
         }
         .search-container input::placeholder {
             color: #999;
@@ -86,21 +86,21 @@
 <body>
     <div class="app-shell">
         <!-- Header -->
-        <header class="px-6 pb-4 bg-white sticky top-0 z-50">
-            <h1 class="text-xl font-extrabold mb-5 tracking-tight">Movimientos</h1>
+        <header class="px-6 bg-white sticky top-0 z-50" style="margin-top:10px;">
+            <h1 class="text-xl font-bold mb-4 tracking-tight">Movimientos</h1>
             <!-- Buscador -->
             <div class="search-container flex items-center px-4 py-3 mb-6">
                 <i data-lucide="search" class="w-5 h-5 text-gray-400 mr-3"></i>
-                <input id="search-input" type="text" placeholder="Busca" class="bg-transparent border-none outline-none text-sm w-full font-medium">
+                <input id="search-input" type="text" placeholder="Busca" class="bg-transparent border-none outline-none text-md w-full font-medium">
             </div>
             <!-- Filtros -->
-            <div class="flex gap-3 mb-2">
+            <div class="flex gap-3">
                 <button id="filter-today" class="btn-filter-magenta flex-1 py-2 rounded-md font-semibold text-[13px] shadow-sm">Hoy</button>
                 <button id="filter-all" class="btn-filter-white flex-1 py-2 rounded-md font-semibold text-[13px]">Más Movimientos</button>
             </div>
         </header>
         <!-- Lista de Movimientos -->
-        <main class="px-5 pt-2">
+        <main class="px-5">
             <div id="movements-container"></div>
         </main>
         <!-- NAV INFERIOR -->

@@ -8,9 +8,10 @@
 <body>
     <div class="app-shell">
         <div class="header-stack">
-            <svg class="svg-layer-pink" viewBox="0 0 360 245" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!--<svg class="svg-layer-pink" viewBox="0 0 360 245" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path fill-rule="evenodd" clip-rule="evenodd" d="M-69.1931 -129.157C-70.034 -136.007 -63.8492 -141.632 -57.1115 -140.144L410.865 -36.8372C416.24 -35.6507 419.644 -30.342 418.481 -24.9605L373.823 181.685C373.014 185.43 370.137 188.384 366.414 189.291L140.412 244.355C137.902 244.967 135.253 244.583 133.021 243.285L-31.2071 147.804C-33.9114 146.232 -35.7239 143.484 -36.1052 140.379L-69.1931 -129.157Z" fill="var(--color2)"/>
             </svg>
+            
             <svg class="svg-layer-dark" viewBox="0 0 360 264" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
                 <g clip-path="url(#clip0_10634_6769)">
                     <mask id="mask0_10634_6769" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="264">
@@ -26,7 +27,8 @@
                     </clipPath>
                 </defs>
             </svg>
-            <div class="header-content">
+            -->
+            <div class="header-content" style="background-color:#240030;border-radius:0 0 15px 15px;">
                 <!-- Perfil y Acciones -->
                 <div class="flex justify-between items-center mb-2">
                     <div class="flex items-center gap-3">
@@ -34,8 +36,8 @@
                             <img src="/assets/icons/avatar.svg" alt="Avatar" class="w-10 h-10">
                         </div>
                         <div>
-                            <p class="text-[11px] text-gray-400 font-medium leading-none mb-1">Hola,</p>
-                            <h2 class="text-lg font-bold text-white"><%= usuario.nombre %></h2>
+                            <p class="text-[11px] text-white font-medium leading-none mb-1">Hola,</p>
+                            <h2 class="text-lg text-white"><%= usuario.nombre %></h2>
                         </div>
                     </div>
                     <div class="flex gap-4">
@@ -56,34 +58,81 @@
                     </div>
                 </div>
                 <!-- Saldo Principal -->
-                <div class="text-center mt-2">
-                    <div class="flex items-center justify-center gap-2 text-gray-200 text-sm mb-1" onclick="toggleBalance()">
+                <div class="text-center mt-10 pb-8">
+                    <div class="flex items-center justify-center gap-2 text-white text-sm" onclick="toggleBalance()">
                         <span>Depósito Bajo Monto</span>
                         <button id="eye-btn" class="p-1 opacity-80 active:opacity-100">
                             <i data-lucide="eye" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <div class="min-h-[80px] flex flex-col justify-center" onclick="toggleBalance()">
+                    <div class="min-h-[80px] flex flex-col justify-center" style="margin-top:-10px;" onclick="toggleBalance()">
                         <div class="flex justify-center items-baseline gap-1">
-                            <span class="text-4xl font-bold text-white">$</span>
+                            <span class="text-3xl font-bold text-white">$</span>
                             <span id="bal-main" class="text-3xl font-bold text-white tracking-tight">*****</span>
                         </div>
-                        <div id="rating-stars" class="flex justify-center items-center gap-1 mt-1">
-                            <span class="text-white text-sm mr-1">Total $</span>
-                            <span class="text-xl text-white tracking-tight">*****</span>
+                        <div class="flex justify-center items-baseline gap-1 text-white">
+                            <span class="text-sm">Total $</span>
+                            <span id="bal-total" class="text-xl tracking-tight">*****</span>
                         </div>
-                        <p id="balance-total" class="text-[16px] text-white mt-1 hidden">Total $ <span id="bal-total">*****</span></p>
                     </div>
-                    <button class="mt-3 mx-auto flex items-center gap-2 bg-[#1a0024]/60 backdrop-blur-sm border border-white rounded-lg px-4 py-1 text-sm text-white shadow-lg">
-                        Tu plata <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    <button class="mx-auto flex items-center gap-2 rounded-sm px-4 py-2 text-sm text-white" style="background-color:#422c4b;">
+                        Ver el detalle de tu plata
                     </button>
                 </div>
             </div>
         </div>
-        <main class="flex-1 bg-white pt-8 pb-36">
+        <main class="flex-1 bg-white pb-10">
+            <!-- Slider de promociones -->
+            <div class="mb-2">
+                <div class="snap-scroll">
+                    <!-- Tarjeta 1 -->
+                    <article class="snap-start flex-none w-[80vw] max-w-[360px] min-h-[100px] rounded-[15px] bg-[#480b5c] px-5 py-5 flex items-stretch gap-3 overflow-hidden">
+                        <div class="flex flex-col justify-between flex-1 min-w-0">
+                            <div>
+                                <h4 class="text-[16px] font-bold leading-tight text-white">Ahorra y haz crecer tu plata</h4>
+                                <p class="text-[13px] leading-snug text-white mt-1">Elige el tiempo y gana hasta 10% E.A.</p>
+                            </div>
+                            <button class="self-start bg-white text-[#240030] text-[13px] font-medium rounded-lg px-4 py-2">Crea tu bolsillo</button>
+                        </div>
+                        <!--
+                        -->
+                        <div class="w-[36%] flex-none flex items-center justify-center">
+                          <img src="/assets/promo1.png" alt="Tarjeta Nequi" class="w-full h-full object-contain">
+                        </div>
+                    </article>
+
+                    <!-- Tarjeta 2 -->
+                    <article class="snap-start flex-none w-[80vw] max-w-[360px] min-h-[150px] rounded-[22px] bg-[#e8e3ee] px-5 py-5 flex items-stretch gap-3 overflow-hidden">
+                        <div class="flex flex-col justify-between flex-1 min-w-0">
+                            <div>
+                                <h4 class="text-[16px] font-bold leading-tight text-[#1a0024]">Tu iphone ahora es tu tarjeta</h4>
+                                <p class="text-[13px] leading-snug text-[#1a0024]/70 mt-1">Actívala y paga con Apple Pay</p>
+                            </div>
+                            <button class="mt-3 self-start bg-[#1a0024] text-white text-[13px] font-medium rounded-lg px-4 py-2">Pagar ahora</button>
+                        </div>
+                        <div class="w-[36%] flex-none flex items-center justify-center">
+                          <img src="/assets/promo2.png" alt="Tarjeta Nequi" class="w-full h-full object-contain">
+                        </div>
+                    </article>
+
+                    <!-- Tarjeta 3 -->
+                    <article class="snap-start flex-none w-[80vw] max-w-[360px] min-h-[150px] rounded-[22px] bg-[#e8e3ee] px-5 py-5 flex items-stretch gap-3 overflow-hidden">
+                        <div class="flex flex-col justify-between flex-1 min-w-0">
+                            <div>
+                                <h4 class="text-[16px] font-bold leading-tight text-[#1a0024]">Ahorra con propósito</h4>
+                                <p class="text-[13px] leading-snug text-[#1a0024]/70 mt-1">Ponle nombre, fecha y objetivo a tu meta</p>
+                            </div>
+                            <button class="mt-3 self-start bg-[#1a0024] text-white text-[13px] font-medium rounded-lg px-4 py-2">Crear meta</button>
+                        </div>
+                        <div class="w-[36%] flex-none flex items-center justify-center">
+                          <img src="/assets/promo3.png" alt="Tarjeta Nequi" class="w-full h-full object-contain">
+                        </div>
+                    </article>
+                </div>
+            </div>
             <!-- Sugeridos -->
-            <div class="mb-4">
-                <h3 class="px-6 text-gray-600 text-[13px] mb-6">Sugeridos</h3>
+            <div class="mb-2">
+                <h3 class="px-6 text-gray-600 text-[13px] mb-6">Sugeridos Nequi</h3>
                 <div class="ml-3 snap-scroll">
                     <div class="snap-item">
                         <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-2 ml-2">
@@ -117,7 +166,7 @@
                         <p class="text-[11px] text-gray-600 font-medium">Servicios</p>
                     </div>
                 </div>
-            </section>
+            </div>
             <!-- Favoritos -->
             <section class="mb-10">
                 <div class="px-6 flex justify-between items-center mb-6">

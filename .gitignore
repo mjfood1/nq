@@ -1,6 +1,5 @@
 node_modules/
 scripts/
-back/
 
 .env
 package-lock.json

@@ -150,6 +150,8 @@
     .status-icon {
       width: 15px;
       height: 15px;
+      margin-top: -8px;
+      margin-right: 5px;
     }
     .ticket-divider {
       position: relative;
@@ -539,7 +541,7 @@
             </div>
           <% } %>
 
-          <% if (ccomprobante.tipo === 'wallet') { %>
+          <% if (comprobante.tipo === 'wallet') { %>
             <div class="detail-item">
               <span class="detail-label">¿Cuánto?</span>
               <span id="main-monto" class="detail-value">
