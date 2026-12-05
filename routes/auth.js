@@ -43,6 +43,7 @@ router.post('/login', async (req, res) => {
             saldo: usuario.saldo,
             role: usuario.role
         };
+        req.session.createdAt = Date.now();
 
         const redirectUrl = req.session.returnTo || '/dashboard';
         delete req.session.returnTo; 

@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const moment = require('moment-timezone');
 const SavedQR = require('../models/SavedQR');
@@ -94,7 +95,15 @@ router.post('/transferir-qr', async (req, res) => {
             return res.status(400).json({ error: 'Saldo insuficiente' });
         }
         
-        const qrRegistrado = await SavedQR.findById(qrId);
+        if (!mongoose.Types.ObjectId.isValid(qrId)) {
+            return res.status(400).json({ error: 'QR inválido' });
+        }
+
+        const qrRegistrado = await SavedQR.findOne({
+            _id: qrId,
+            usuario: req.session.usuario.id,
+            activo: true
+        });
         if (!qrRegistrado) {
             return res.status(404).json({ error: 'QR no encontrado' });
         }

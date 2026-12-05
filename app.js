@@ -3,6 +3,7 @@ const express = require('express');
 const basicAuth = require('express-basic-auth');
 const mongoose = require('mongoose');
 const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
 const methodOverride = require('method-override');
 const path = require('path');
 const config = require('./config');
@@ -52,13 +53,44 @@ app.use(session({
     resave: false,
     saveUninitialized: false,
     rolling: true,
+    store: MongoStore.create({
+        mongoUrl: MONGODB_URI,
+        collectionName: 'sessions',
+        ttl: 300 // 5 minutos de inactividad
+    }),
     cookie: { 
         secure: false,
-        maxAge: 300000,
+        maxAge: 300000, // 5 minutos de inactividad
         httpOnly: true,
         sameSite: 'lax'
     }
 }));
+
+// Duración máxima absoluta de la sesión: 10 minutos desde el inicio de sesión
+const SESSION_MAX_MS = 10 * 60 * 1000;
+
+app.use((req, res, next) => {
+    if (!req.session || !req.session.usuario) {
+        return next();
+    }
+
+    // Si la sesión viene de antes de este cambio, se toma este momento como inicio
+    if (!req.session.createdAt) {
+        req.session.createdAt = Date.now();
+    }
+
+    if (Date.now() - req.session.createdAt >= SESSION_MAX_MS) {
+        return req.session.destroy((error) => {
+            if (error) {
+                console.error('Error cerrando sesión por tiempo máximo:', error);
+            }
+            res.clearCookie('connect.sid');
+            res.redirect('/login');
+        });
+    }
+
+    next();
+});
 
 app.use((req, res, next) => {
     res.locals.usuario = req.session.usuario || null;
@@ -89,7 +121,7 @@ const bankRoutes = require('./routes/bank');
 const qrRoutes = require('./routes/qr');
 app.use('/', authRoutes);
 app.use('/', requiereLogin, bankRoutes);
-app.use('/', qrRoutes);
+app.use('/', requiereLogin, qrRoutes);
 
 app.get('/', (req, res) => {
     if (req.session.usuario) {
