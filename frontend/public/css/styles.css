@@ -1831,6 +1831,12 @@ body.nq-promo-open {
     background: linear-gradient(160deg, #f7ebfb 0%, #ffffff 100%);
 }
 
+.nq-promo-image-link {
+    display: block;
+    max-width: 100%;
+    line-height: 0;
+}
+
 .nq-promo-image {
     display: block;
     max-width: 100%;

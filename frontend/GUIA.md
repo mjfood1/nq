@@ -212,7 +212,15 @@ Recomendaciones:
 
 - Para retirar un anuncio, pon `active: false` (o bórralo del arreglo). No necesitas cambiar el `id`.
 - La imagen debe ser HTTPS. Idealmente **cuadrada de 512×512 px** o más (se muestra a pantalla completa sin recortes).
-- El botón debe ser HTTPS.
+- **Redirección a un sitio:** usa `buttonUrl` con la URL que quieras abrir y `buttonText` con el texto del botón. Al tocarlo se abre en el navegador del teléfono. Si también pones `image`, tocar la imagen lleva al mismo sitio.
+- Ejemplo de redirección:
+
+```json
+"buttonText": "Visitar sitio",
+"buttonUrl": "https://mi-sitio.com/promocion"
+```
+
+- El botón y la imagen deben usar HTTPS.
 - Si no quieres anuncios, deja:
 
 ```json

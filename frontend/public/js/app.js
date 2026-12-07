@@ -165,7 +165,20 @@ function buildPromoOverlay(announcements) {
             image.className = 'nq-promo-image';
             image.src = item.image;
             image.alt = item.title || 'Anuncio';
-            imageWrap.appendChild(image);
+
+            // La imagen tambien lleva al sitio del anuncio, si tiene URL.
+            if (item.buttonUrl) {
+                const imageLink = document.createElement('a');
+                imageLink.className = 'nq-promo-image-link';
+                imageLink.href = item.buttonUrl;
+                imageLink.target = '_blank';
+                imageLink.rel = 'noopener noreferrer';
+                imageLink.appendChild(image);
+                imageWrap.appendChild(imageLink);
+            } else {
+                imageWrap.appendChild(image);
+            }
+
             slide.appendChild(imageWrap);
         }
 
