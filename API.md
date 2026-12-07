@@ -343,7 +343,6 @@ JWT_ACCESS_TTL=4m
 JWT_REFRESH_TTL=5m
 JWT_MAX_SESSION_SECONDS=600
 CORS_ORIGINS=https://localhost,capacitor://localhost,http://localhost
-DOMINIO=https://tu-dominio.com
 ```
 
-> `DOMINIO` es opcional; si se define, el servidor hace un `ping` cada 14 minutos para mantenerlo despierto.
+> El keep-alive se gestiona con un servicio externo de cron; el backend no hace pings internos.

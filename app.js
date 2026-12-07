@@ -111,15 +111,6 @@ app.use((err, req, res, next) => {
     });
 });
 
-const DOMINIO = process.env.DOMINIO;
-
-if (DOMINIO) {
-    setInterval(() => {
-        fetch(`${DOMINIO}/ping`)
-            .catch(err => console.error('Ping Error:', err.message));
-    }, 14 * 60 * 1000);
-}
-
 app.listen(PORT, () => {
     console.log(`🚀 API corriendo en PORT: ${PORT}`);
 });
