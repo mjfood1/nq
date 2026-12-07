@@ -1,11 +1,272 @@
 /**
  * Cliente de la API v1 con JWT (access + refresh).
- * Expone window.NQApi.
+ * Resuelve la URL base desde el JSON de bootstrap y expone window.NQApi.
  */
 (function () {
-    const BASE = (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) || '';
+    const CONFIG = window.APP_CONFIG || {};
+    const BOOTSTRAP_URL = String(CONFIG.BOOTSTRAP_URL || '').trim();
+    const FALLBACK_API = normalize(CONFIG.FALLBACK_API_URL || CONFIG.API_BASE_URL || '');
+    const ALLOWED_HOSTS = Array.isArray(CONFIG.ALLOWED_API_HOSTS)
+        ? CONFIG.ALLOWED_API_HOSTS.map((host) => String(host).toLowerCase().trim()).filter(Boolean)
+        : [];
+    const ALLOWED_DOMAINS = Array.isArray(CONFIG.ALLOWED_API_DOMAINS)
+        ? CONFIG.ALLOWED_API_DOMAINS.map((domain) => String(domain).toLowerCase().trim().replace(/^\.+/, '')).filter(Boolean)
+        : [];
+    const CACHE_KEY = 'nq_api_base_cache';
+    const CACHE_TTL = Number(CONFIG.BOOTSTRAP_CACHE_TTL_MS) || 5 * 60 * 1000;
+    const BOOTSTRAP_TIMEOUT_MS = Number(CONFIG.BOOTSTRAP_TIMEOUT_MS) || 8000;
     const TOKENS_KEY = 'nq_tokens';
     const LOGIN_PAGE = '/index.html';
+
+    let BASE = '';
+    let resolving = null;
+    let lastForcedDiscovery = 0;
+
+    function normalize(url) {
+        return String(url || '').trim().replace(/\/+$/, '');
+    }
+
+    function parseUrl(value) {
+        try {
+            return new URL(normalize(value));
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function isHttpsApiBase(value) {
+        const parsed = parseUrl(value);
+
+        if (!parsed) {
+            return false;
+        }
+
+        if (parsed.username || parsed.password) {
+            return false;
+        }
+
+        const local = parsed.hostname === 'localhost' ||
+            parsed.hostname === '127.0.0.1' ||
+            parsed.hostname === '[::1]';
+
+        if (parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) {
+            return false;
+        }
+
+        if (parsed.search || parsed.hash) {
+            return false;
+        }
+
+        if (!parsed.pathname.replace(/\/+$/, '').startsWith('/api/')) {
+            return false;
+        }
+
+        return true;
+    }
+
+    function isAllowedApiBase(value) {
+        if (!isHttpsApiBase(value)) {
+            return false;
+        }
+
+        const parsed = parseUrl(value);
+        const host = parsed.hostname.toLowerCase();
+
+        if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') {
+            return true;
+        }
+
+        return ALLOWED_HOSTS.includes(host) ||
+            ALLOWED_DOMAINS.some((domain) => host === domain || host.endsWith('.' + domain));
+    }
+
+    function getManualBase() {
+        if (!CONFIG.MANUAL_OVERRIDE) {
+            return '';
+        }
+
+        const manual = normalize(CONFIG.API_BASE_URL);
+
+        if (!manual || !isHttpsApiBase(manual)) {
+            console.warn('[Billetera NQ] Override de API invalido; se ignora.');
+            return '';
+        }
+
+        return manual;
+    }
+
+    function readCache() {
+        try {
+            return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function writeCache(url) {
+        try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ url, ts: Date.now() }));
+        } catch (error) {
+            /* ignore */
+        }
+    }
+
+    async function discover() {
+        if (!BOOTSTRAP_URL) {
+            return null;
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), BOOTSTRAP_TIMEOUT_MS);
+
+        try {
+            const separator = BOOTSTRAP_URL.includes('?') ? '&' : '?';
+            const url = BOOTSTRAP_URL + separator + '_=' + Date.now();
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                cache: 'no-store',
+                signal: controller.signal
+            });
+
+            if (!response.ok) {
+                return null;
+            }
+
+            const data = await response.json();
+
+            if (!data || data.success === false) {
+                return null;
+            }
+
+            const candidate = normalize(data.url);
+
+            if (!isAllowedApiBase(candidate)) {
+                console.warn('[Billetera NQ] El bootstrap devolvio una URL no permitida:', candidate);
+                return null;
+            }
+
+            writeCache(candidate);
+            return candidate;
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                console.warn('[Billetera NQ] No se pudo leer el bootstrap:', error.message);
+            }
+            return null;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function resolveBase(force) {
+        const manual = getManualBase();
+
+        if (manual) {
+            BASE = manual;
+            return BASE;
+        }
+
+        if (BASE && !force) {
+            return BASE;
+        }
+
+        if (resolving) {
+            return resolving;
+        }
+
+        resolving = (async () => {
+            const cached = readCache();
+            const cachedUrl = cached && normalize(cached.url);
+            const cachedAllowed = Boolean(cachedUrl && isAllowedApiBase(cachedUrl));
+            const cachedFresh = Boolean(
+                cachedAllowed &&
+                cached &&
+                cached.ts &&
+                Date.now() - Number(cached.ts) < CACHE_TTL
+            );
+
+            if (cachedFresh && !force) {
+                BASE = cachedUrl;
+
+                // Refresca en segundo plano para que el siguiente arranque use el JSON actualizado.
+                discover().then((url) => {
+                    if (url) {
+                        BASE = url;
+                    }
+                }).catch(() => {});
+
+                return BASE;
+            }
+
+            const discovered = await discover();
+
+            if (discovered) {
+                BASE = discovered;
+                return BASE;
+            }
+
+            if (cachedAllowed) {
+                BASE = cachedUrl;
+                return BASE;
+            }
+
+            if (FALLBACK_API && isAllowedApiBase(FALLBACK_API)) {
+                BASE = FALLBACK_API;
+                return BASE;
+            }
+
+            throw new Error('No se pudo obtener la URL del backend');
+        })().finally(() => {
+            resolving = null;
+        });
+
+        return resolving;
+    }
+
+    async function fetchJson(url, options) {
+        const response = await fetch(url, options);
+        const text = await response.text();
+        let data = null;
+
+        if (text) {
+            try {
+                data = JSON.parse(text);
+            } catch (error) {
+                data = { raw: text };
+            }
+        }
+
+        return { response, data };
+    }
+
+    async function rawRequest(path, options, retry = true) {
+        const base = await resolveBase();
+
+        try {
+            return await fetchJson(base + path, options);
+        } catch (error) {
+            if (!retry || navigator.onLine === false) {
+                throw error;
+            }
+
+            const now = Date.now();
+
+            if (now - lastForcedDiscovery < 30000) {
+                throw error;
+            }
+
+            lastForcedDiscovery = now;
+
+            // Si el backend se movio, el JSON de bootstrap puede traer la nueva URL.
+            const next = await resolveBase(true).catch(() => '');
+
+            if (next && next !== base) {
+                return fetchJson(next + path, options);
+            }
+
+            throw error;
+        }
+    }
 
     function getTokens() {
         try {
@@ -44,28 +305,6 @@
     function getUser() {
         const tokens = getTokens();
         return tokens && tokens.user ? tokens.user : null;
-    }
-
-    async function rawRequest(path, options) {
-        if (window.APP_CONFIG && window.APP_CONFIG.IS_CONFIGURED === false) {
-            throw new Error(
-                'Falta configurar la URL del backend en frontend/public/js/config.js'
-            );
-        }
-
-        const response = await fetch(BASE + path, options);
-        const text = await response.text();
-        let data = null;
-
-        if (text) {
-            try {
-                data = JSON.parse(text);
-            } catch (error) {
-                data = { raw: text };
-            }
-        }
-
-        return { response, data };
     }
 
     let refreshPromise = null;
@@ -121,12 +360,6 @@
     }
 
     async function request(path, options = {}, retry = true) {
-        if (window.APP_CONFIG && window.APP_CONFIG.IS_CONFIGURED === false) {
-            throw new Error(
-                'Falta configurar la URL del backend en frontend/public/js/config.js'
-            );
-        }
-
         const headers = Object.assign({}, options.headers || {});
         const accessToken = getAccessToken();
 
@@ -218,7 +451,16 @@
     }
 
     window.NQApi = {
-        baseUrl: BASE,
+        get baseUrl() {
+            return BASE;
+        },
+        get bootstrapUrl() {
+            return BOOTSTRAP_URL;
+        },
+        resolveBase,
+        refreshBase() {
+            return resolveBase(true);
+        },
         request,
         rawRequest,
         getTokens,
