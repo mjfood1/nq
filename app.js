@@ -1,29 +1,10 @@
 require('dotenv').config();
 const express = require('express');
-const basicAuth = require('express-basic-auth');
+const cors = require('cors');
+const helmet = require('helmet');
 const mongoose = require('mongoose');
-const session = require('express-session');
-const { MongoStore } = require('connect-mongo');
-const methodOverride = require('method-override');
-const path = require('path');
-const config = require('./config');
 
 const app = express();
-/*
-app.use((req, res, next) => {
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Powered-By', 'Secure-Server');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    next();
-});
-
-app.use(basicAuth({
-    users: { [process.env.AUTH_USER]: process.env.AUTH_PASS },
-    challenge: true,
-    unauthorizedResponse: 'Acceso no autorizado'
-}));
-*/
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = process.env.MONGODB_URI || '';
 
@@ -35,115 +16,110 @@ const mongooseOptions = {
 };
 
 mongoose.connect(MONGODB_URI, mongooseOptions)
-.then(() => console.log('✅ Conectado a MongoDB'))
-.catch(err => console.error('❌ Error de conexión:', err));
+    .then(() => console.log('✅ Conectado a MongoDB'))
+    .catch(err => console.error('❌ Error de conexión:', err));
 
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+const allowedOrigins = (process.env.CORS_ORIGINS || 'https://localhost,capacitor://localhost,http://localhost')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
-app.use((req, res, next) => {
-    res.locals.config = config;
-    next();
-});
-
-app.use(methodOverride('_method'));
-app.use(express.static(path.join(__dirname, 'public')));
-app.use(session({
-    secret: process.env.SECRET_SESSION_KEY || 'wallet_dark_demo',
-    resave: false,
-    saveUninitialized: false,
-    rolling: true,
-    store: MongoStore.create({
-        mongoUrl: MONGODB_URI,
-        collectionName: 'sessions',
-        ttl: 300 // 5 minutos de inactividad
-    }),
-    cookie: { 
-        secure: false,
-        maxAge: 300000, // 5 minutos de inactividad
-        httpOnly: true,
-        sameSite: 'lax'
-    }
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cors({
+    origin: (origin, callback) => {
+        // Peticiones sin Origin (apps nativas, curl, health checks)
+        if (!origin) {
+            return callback(null, true);
+        }
+        if (allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+        return callback(null, false);
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    maxAge: 86400
 }));
+app.use(express.json({ limit: '10kb' }));
 
-// Duración máxima absoluta de la sesión: 10 minutos desde el inicio de sesión
-const SESSION_MAX_MS = 10 * 60 * 1000;
+const { requireAuth, requireAdmin } = require('./middleware/auth');
 
-app.use((req, res, next) => {
-    if (!req.session || !req.session.usuario) {
-        return next();
-    }
-
-    // Si la sesión viene de antes de este cambio, se toma este momento como inicio
-    if (!req.session.createdAt) {
-        req.session.createdAt = Date.now();
-    }
-
-    if (Date.now() - req.session.createdAt >= SESSION_MAX_MS) {
-        return req.session.destroy((error) => {
-            if (error) {
-                console.error('Error cerrando sesión por tiempo máximo:', error);
-            }
-            res.clearCookie('connect.sid');
-            res.redirect('/login');
-        });
-    }
-
-    next();
-});
-
-app.use((req, res, next) => {
-    res.locals.usuario = req.session.usuario || null;
-    res.locals.error = req.session.error;
-    res.locals.success = req.session.success;
-    delete req.session.error;
-    delete req.session.success;
-    next();
-});
-
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-
-const { requiereLogin } = require('./middleware/auth'); 
-
-app.get('/favicon.ico', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'assets', 'icons', '192.png'));
-});
-app.get('/offline', (req, res) => {
-    res.render('offline');
-});
-app.get('/ping', (req, res) => {
-  res.send('Pong');
-});
-
-const authRoutes = require('./routes/auth');
-const bankRoutes = require('./routes/bank');
-const qrRoutes = require('./routes/qr');
-app.use('/', authRoutes);
-app.use('/', requiereLogin, bankRoutes);
-app.use('/', requiereLogin, qrRoutes);
+const authRoutes = require('./routes/api/auth');
+const adminRoutes = require('./routes/api/admin');
+const usersRoutes = require('./routes/api/users');
+const dashboardRoutes = require('./routes/api/dashboard');
+const movementsRoutes = require('./routes/api/movements');
+const transfersRoutes = require('./routes/api/transfers');
+const qrRoutes = require('./routes/api/qr');
+const receiptsRoutes = require('./routes/api/receipts');
+const configRoutes = require('./routes/api/config');
 
 app.get('/', (req, res) => {
-    if (req.session.usuario) {
-        res.redirect('/dashboard');
-    } else {
-        res.redirect('/login');
-    }
-});
-
-setInterval(() => {
-  fetch(`${process.env.DOMINIO || ''}/ping`)
-    .then(res => { /* console.log('Ping OK'); */ })
-    .catch(err => console.error('Ping Error:', err.message));
-}, 14 * 60 * 1000);
-
-app.use((err, req, res, next) => {
-    console.error('Error global:', err);
-    res.status(500).render('error', {
-        error: 'Ocurrió un error inesperado. Por favor intenta de nuevo.'
+    res.json({
+        success: true,
+        name: 'Demo Wallet API',
+        version: 'v1',
+        baseUrl: '/api/v1'
     });
 });
 
+app.get('/ping', (req, res) => {
+    res.send('Pong');
+});
+
+app.use('/api/v1/config', configRoutes);
+app.use('/api/v1/auth', authRoutes);
+
+app.use('/api/v1/admin', requireAuth, requireAdmin, adminRoutes);
+app.use('/api/v1/users', requireAuth, usersRoutes);
+app.use('/api/v1/dashboard', requireAuth, dashboardRoutes);
+app.use('/api/v1/movements', requireAuth, movementsRoutes);
+app.use('/api/v1/transfers', requireAuth, transfersRoutes);
+app.use('/api/v1/qr', requireAuth, qrRoutes);
+app.use('/api/v1/receipts', requireAuth, receiptsRoutes);
+
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        error: 'Ruta no encontrada'
+    });
+});
+
+app.use((err, req, res, next) => {
+    console.error('Error global:', err);
+
+    if (err.type === 'entity.parse.failed') {
+        return res.status(400).json({
+            success: false,
+            error: 'JSON inválido'
+        });
+    }
+
+    if (err.type === 'entity.too.large') {
+        return res.status(413).json({
+            success: false,
+            error: 'El cuerpo de la petición es demasiado grande'
+        });
+    }
+
+    const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
+
+    res.status(status).json({
+        success: false,
+        error: status === 500 ? 'Error interno del servidor' : err.message
+    });
+});
+
+const DOMINIO = process.env.DOMINIO;
+
+if (DOMINIO) {
+    setInterval(() => {
+        fetch(`${DOMINIO}/ping`)
+            .catch(err => console.error('Ping Error:', err.message));
+    }, 14 * 60 * 1000);
+}
+
 app.listen(PORT, () => {
-    console.log(`🚀 Servidor corriendo en PORT: ${PORT}`);
+    console.log(`🚀 API corriendo en PORT: ${PORT}`);
 });

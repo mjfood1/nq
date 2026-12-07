@@ -1,6 +1,9 @@
 lucide.createIcons();
 
-const userPhone = window.userData?.telefono || '';
+if (window.NQApi && !window.NQApi.requireAuth()) {
+    throw new Error('Sesion requerida');
+}
+
 let currentFilter = "today";
 let currentSearch = "";
 let currentPage = 1;
@@ -23,16 +26,15 @@ async function fetchMovements(page = 1, reset = false) {
     }
 
     try {
-        const response = await fetch(`/api/movimientos?page=${page}&filtro=${currentFilter}&search=${encodeURIComponent(currentSearch)}`);
-        const data = await response.json();
+        const data = await window.NQApi.request(`/movements?page=${page}&filter=${currentFilter}&search=${encodeURIComponent(currentSearch)}`);
 
         if (data.success) {
-            allLoadedMovements = [...allLoadedMovements, ...data.movimientos];
-            renderMovements(allLoadedMovements, data.hayMas);
+            allLoadedMovements = [...allLoadedMovements, ...data.movements];
+            renderMovements(allLoadedMovements, data.hasMore);
         }
     } catch (error) {
         console.error('Error obteniendo movimientos:', error);
-        container.innerHTML = '<div class="text-center text-[#da0081] py-4">Error de conexión</div>';
+        container.innerHTML = '<div class="text-center text-[#da0081] py-4">' + (error.message || 'Error de conexión') + '</div>';
     }
 }
 
@@ -108,12 +110,12 @@ function renderMovements(movementsToRender, hayMas) {
         html += `<div class="movement-date-header">${dateGroup.toUpperCase()}</div>`;
 
         grouped[dateGroup].forEach(m => {
-            const esEnvio = m.emisor === userPhone;
+            const esEnvio = m.direccion === 'enviado';
             const colorClass = esEnvio ? "color-out" : "color-in";
             const borderClass = esEnvio ? "border-out" : "border-in";
             const iconName = esEnvio ? "arrow-down" : "arrow-up";
             const sign = esEnvio ? "- " : "+ ";
-            let subtitulo = m.tipo === 'breb' ? 'PAGO EN QR BRE-B' : (esEnvio ? "Para" : "De");
+            let subtitulo = m.tipoQR === 'breb' ? 'PAGO EN QR BRE-B' : (esEnvio ? "Para" : "De");
 
             html += `
                 <div class="movement-card" onclick="verComprobante('${m.referencia}', ${m.esQR})" style="cursor: pointer;">
@@ -158,9 +160,6 @@ function cargarMas() {
 }
 
 function verComprobante(referencia, esQR) {
-    if (esQR) {
-        window.location.href = `/comprobante-qr/${referencia}`;
-    } else {
-        window.location.href = `/comprobante/${referencia}`;
-    }
+    const page = esQR ? '/comprobante-qr.html' : '/comprobante.html';
+    window.location.href = `${page}?ref=${encodeURIComponent(referencia)}&origen=movimientos`;
 }

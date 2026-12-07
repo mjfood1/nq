@@ -23,10 +23,11 @@ Una aplicación web de billetera digital robusta que gestiona transferencias, sa
 
 ## 🛠️ Stack Tecnológico
 
-- **Backend:** Node.js, Express.js.
+- **Backend:** Node.js, Express.js (API JSON en `/api/v1`).
 - **Base de Datos:** MongoDB con Mongoose.
-- **Frontend:** EJS (Embedded JavaScript), Tailwind CSS, Vanilla JS.
-- **Seguridad:** Bcryptjs para hashing de contraseñas y Express-session para gestión de sesiones seguras.
+- **Frontend:** HTML estático generado desde EJS, Tailwind CSS, Vanilla JS.
+- **Autenticación:** JWT con access + refresh tokens y rotación.
+- **Empaquetado móvil:** Capacitor (Android).
 - **Utilidades:** 
   - `Moment-timezone` para manejo preciso de fechas.
   - `Html2canvas` para la generación de comprobantes en imagen.
@@ -34,13 +35,16 @@ Una aplicación web de billetera digital robusta que gestiona transferencias, sa
 
 ## 📁 Estructura del Proyecto
 
-- `app.js`: Punto de entrada de la aplicación y configuración de middleware.
-- `models/`: Esquemas de Mongoose (`User`, `Transaction`, `QRTransaction`, `SavedQR`).
-- `routes/`: Definición de rutas modulares (`auth`, `bank`, `qr`).
-- `middleware/`: Protección de rutas y validación de sesiones.
-- `views/`: Plantillas EJS para el frontend.
-- `public/`: Archivos estáticos (CSS, JS, Imágenes, Fuentes, PWA Manifest).
-  - `assets/icons/`: Iconografía genérica de la marca (ej. `wallet-brand.svg`).
+- `app.js`: Punto de entrada de la API y configuración de middleware.
+- `models/`: Esquemas de Mongoose (`User`, `Transaction`, `QRTransaction`, `SavedQR`, `RefreshToken`).
+- `routes/api/`: Rutas JSON (`auth`, `users`, `dashboard`, `movements`, `transfers`, `qr`, `receipts`, `admin`, `config`).
+- `middleware/`: Autenticación JWT, rate limit y manejo de errores.
+- `frontend/views/`: Plantillas EJS originales (solo build).
+- `frontend/public/`: CSS, JS, imágenes, fuentes y PWA Manifest.
+- `frontend/www/`: Frontend estático generado por `npm run build:frontend`.
+- `scripts/build-frontend.js`: Compila EJS a HTML y copia los assets.
+- `capacitor.config.json`: Configuración de la app Android (`webDir: frontend/www`).
+- `android/`: Proyecto nativo generado por Capacitor.
 
 ## ⚙️ Configuración y Ejecución
 
@@ -49,7 +53,9 @@ Una aplicación web de billetera digital robusta que gestiona transferencias, sa
    ```env
    PORT=3000
    MONGODB_URI=tu_uri_de_mongodb
-   SECRET_SESSION_KEY=una_clave_secreta_personalizada
+   JWT_SECRET=una_clave_secreta_para_access
+   JWT_REFRESH_SECRET=otra_clave_secreta_para_refresh
+   CORS_ORIGINS=https://localhost,capacitor://localhost,http://localhost
    ```
 3. **Instalación:**
    ```bash
@@ -59,6 +65,12 @@ Una aplicación web de billetera digital robusta que gestiona transferencias, sa
    ```bash
    npm start
    ```
+5. **Frontend / APK:** edita `frontend/public/js/config.js` con la URL del backend y ejecuta:
+   ```bash
+   npm run build:frontend
+   npm run cap:sync
+   ```
+   La APK se compila en un PC con Android Studio (`npm run cap:open:android`).
 
-## 📱 PWA
-La aplicación está optimizada como PWA, incluyendo un `manifest.json` personalizado y un Service Worker (`sw.js`) para una experiencia de usuario fluida y nativa en dispositivos móviles.
+## 📱 PWA y APK
+El frontend estático se puede publicar en cualquier hosting (o empaquetar con Capacitor). Requiere conexión a internet porque usa CDNs para Tailwind, iconos y utilidades. La guía completa está en [`API.md`](./API.md).

@@ -2,7 +2,7 @@
   "name": "Demo Wallet",
   "short_name": "Demo Wallet",
   "description": "Tu app financiera - Versión demo",
-  "start_url": "/login",
+  "start_url": "/index.html",
   "display": "standalone",
   "background_color": "#240030",
   "theme_color": "#240030",

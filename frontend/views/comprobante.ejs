@@ -422,25 +422,20 @@
 </head>
 <body>
   <%
-    const isWallet = comprobante.tipo === 'wallet';
-    const type = isWallet ? 'Envío realizado' : 'Pago realizado';
-    const referenciaBase64 = Buffer.from('Ref:'+comprobante.referencia.toString()).toString('base64'); 
-    function formatearNombre(nombre) {
-      return nombre.split(' ')
-        .map(palabra => {
-          return palabra.charAt(0).toUpperCase() + 
-                 palabra.slice(1).toLowerCase();
-        })
-        .join(' ');
+    const colorClass = esEnvio ? "color-out" : "color-in";
+    const borderClass = esEnvio ? "border-out" : "border-in";
+    const iconName = esEnvio ? "arrow-down" : "arrow-up";
+    function getNombreCorto(nombreCompleto) {
+      if (!nombreCompleto) return '';
+      const partes = nombreCompleto.split(' ');
+      if (partes.length >= 2) {
+        return partes[0] + ' ' + partes[1];
+      }
+      return partes[0];
     }
-    function formatearMonto(monto, decimales = 2) {
-      const opciones = {
-        style: 'currency',
-        currency: 'COP',
-        minimumFractionDigits: decimales,
-        maximumFractionDigits: decimales
-      };
-      return new Intl.NumberFormat('es-CO', opciones).format(monto);
+    let nombreAMostrar = comprobante.receptorNombre;
+    if (origen === 'transferencia') {
+      nombreAMostrar = getNombreCorto(comprobante.receptorNombre);
     }
   %>
   <div class="app-container">
@@ -467,22 +462,24 @@
         </button>
       </div>
     </header>
-
     <div class="ticket-wrapper">
       <div id="ticket-to-share" class="ticket">
         <div class="ticket-bg-pattern"></div>
         <div class="ticket-content">
           <div class="status-header">
-            <span class="status-icon rounded-full border-[1.5px] border-out flex items-center justify-center shrink-0">
-              <i data-lucide="arrow-down" class="w-4 h-4 stroke-[2.5] color-out"></i>
+            <span class="status-icon rounded-full border-[1.5px] <%= borderClass %> flex items-center justify-center shrink-0">
+              <i data-lucide="<%= iconName %>" class="w-4 h-4 stroke-[2.5] <%= colorClass %>"></i>
             </span>
-            <span class="status-text color-out"><%= type %></span>
+            <span class="status-text <%= colorClass %>"><%= comprobante.tipo %></span>
           </div>
           <div class="ticket-divider">
             <div class="dotted-line"></div>
           </div>
           <div class="qr-container">
             <div class="qr-box">
+              <% 
+                const referenciaBase64 = Buffer.from('Ref:'+comprobante.referencia.toString()).toString('base64'); 
+              %>
               <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=<%= referenciaBase64 %>&ecc=H" alt="QR">
               <div class="qr-logo-center">
                 <img src="/assets/icons/w.svg">
@@ -502,55 +499,29 @@
           </div>
           <div class="details-list">
             <div class="detail-item">
-              <span class="detail-label">Para</span>
-              <span id="main-para" class="detail-value"><%= origen === 'movimientos' ? formatearNombre(comprobante.nombre) : comprobante.nombre %></span>
-            </div>
-            
-          <% if (comprobante.tipo === 'breb') { %>
-            <div class="detail-item">
-              <span class="detail-label">Llave</span>
-              <span id="main-llave" class="detail-value"><%= comprobante.llave %></span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Banco destino</span>
-              <span id="main-llave" class="detail-value"><%= comprobante.bancoDestino %></span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Fecha</span>
-              <span id="main-fecha" class="detail-value">
-                  <%= comprobante.fecha.dia %> de 
-                  <%= comprobante.fecha.mes %> de 
-                  <%= comprobante.fecha.año %> a las 
-                  <%= comprobante.fecha.horas %>:<%= comprobante.fecha.minutos %> 
-                  <%= comprobante.fecha.ampm %>
-              </span>
+              <span class="detail-label"><%= comprobante.de %></span>
+              <span id="main-para" class="detail-value"><%= nombreAMostrar %></span>
             </div>
             <div class="detail-item">
               <span class="detail-label">¿Cuánto?</span>
               <span id="main-monto" class="detail-value">
-                <%= formatearMonto(comprobante.monto) %>
-              </span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Referencia</span>
-              <span id="main-ref" class="detail-value"><%= comprobante.referencia %></span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">¿Desde dónde se hizo el envío?</span>
-              <span class="detail-value"><%= comprobante.emisor.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') %></span>
-            </div>
-          <% } %>
-
-          <% if (comprobante.tipo === 'wallet') { %>
-            <div class="detail-item">
-              <span class="detail-label">¿Cuánto?</span>
-              <span id="main-monto" class="detail-value">
-                <%= formatearMonto(comprobante.monto) %>
+                <%
+                function formatearMonto(monto, decimales = 2) {
+                  const opciones = {
+                    style: 'currency',
+                    currency: 'COP',
+                    minimumFractionDigits: decimales,
+                    maximumFractionDigits: decimales
+                  };
+                  return new Intl.NumberFormat('es-CO', opciones).format(monto);
+                }
+                %>
+                <%= formatearMonto(comprobante.monto, 2) %>
               </span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Número de celular</span>
-              <span id="main-numero" class="detail-value"><%= comprobante.telefono %></span>
+              <span id="main-numero" class="detail-value"><%= comprobante.receptorTelefono.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') %></span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Fecha</span>
@@ -566,8 +537,6 @@
               <span class="detail-label">Referencia</span>
               <span id="main-ref" class="detail-value"><%= comprobante.referencia %></span>
             </div>
-          <% } %>
-            
             <div class="detail-item">
               <span class="detail-label">¿De dónde salió la plata?</span>
               <span class="detail-value">Disponible</span>
@@ -597,137 +566,102 @@
       </p>
     </div>
   </div>
-  
-<div id="share-qr-modal" class="share-modal-overlay">
-  <div class="share-modal-content">
-    <div id="share-template" class="share-container-visible">
-      <header class="share-header">
-        <button class="icon-btn" style="margin-top: 25px; margin-left: 10px;" onclick="closeShareModal()">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        </button>
-        <h1 class="nav-title-2">Comprobante de pago</h1>
-        <div style="width: 24px;"></div>
-      </header>
-      <div class="black-background-band"></div>
-      <div class="share-ticket-wrapper">
-        <div class="ticket share-ticket">
-          <div class="ticket-bg-pattern"></div>
-          <div class="ticket-content">
-            <div class="status-header">
-              <span class="status-icon rounded-full border-[1.5px] border-out flex items-center justify-center shrink-0">
-                <i data-lucide="arrow-down" class="w-4 h-4 stroke-[2.5] color-out"></i>
-              </span>
-              <span class="status-text color-out"><%= type %></span>
-            </div>
-            <div class="ticket-divider share-ticket-divider">
-              <div class="dotted-line"></div>
-            </div>
-            <div class="qr-container">
-              <div class="qr-box">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=<%= referenciaBase64 %>&ecc=H" alt="QR">
-                <div class="qr-logo-center">
-                  <img src="/assets/icons/w.svg">
-                </div>
-              </div>
-            </div>
-            <div class="info-alert">
-              <p>¡Escanea este QR con la Wallet para verificar tu envío al instante!</p>
-            </div>
-            <div class="details-list share-details">
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Para</span>
-                <span class="detail-value"><%= formatearNombre(comprobante.nombre) %></span>
-              </div>
-              
-              <% if (comprobante.tipo === 'breb') { %>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Llave</span>
-                <span class="detail-value"><%= comprobante.llave %></span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Banco destino</span>
-                <span class="detail-value"><%= comprobante.bancoDestino %></span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Fecha</span>
-                <span class="detail-value">
-                  <%= comprobante.fecha.dia %> de 
-                  <%= comprobante.fecha.mes %> de 
-                  <%= comprobante.fecha.año %> a las 
-                  <%= comprobante.fecha.horas %>:<%= comprobante.fecha.minutos %> 
-                  <%= comprobante.fecha.ampm %>
-                </span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">¿Cuánto?</span>
-                <span id="main-monto" class="detail-value">
-                  <%= formatearMonto(comprobante.monto) %>
-                </span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Referencia</span>
-                <span class="detail-value"><%= comprobante.referencia %></span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">¿Desde dónde se hizo el envío?</span>
-                <span class="detail-value"><%= comprobante.emisor.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') %></span>
-              </div>
-              <% } %>
-              
-              <% if (comprobante.tipo === 'wallet') { %>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Cuanto</span>
-                <span class="detail-value"><%= formatearMonto(comprobante.monto) %></span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Número de celular</span>
-                <span class="detail-value"><%= comprobante.telefono %></span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Fecha</span>
-                <span class="detail-value">
-                  <%= comprobante.fecha.dia %> de 
-                  <%= comprobante.fecha.mes %> de 
-                  <%= comprobante.fecha.año %> a las 
-                  <%= comprobante.fecha.horas %>:<%= comprobante.fecha.minutos %> 
-                  <%= comprobante.fecha.ampm %>
-                </span>
-              </div>
-              <div class="detail-item" style="margin-bottom: -15px;">
-                <span class="detail-label">Referencia</span>
-                <span class="detail-value"><%= comprobante.referencia %></span>
-              </div>
-              <% } %>
-              
-            </div>
-            <div class="vigilado-placeholder">
-              <div style="font-size: 8px; color: #a095a5; transform-origin: left bottom; width: max-content; letter-spacing: 1px;">
-                <img src="/assets/icons/regulatory-body.svg" alt="regulado">
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+  <%- include("partials/comprobante-imagen", {
+    colorClass, borderClass, iconName
+  }) %>
   <%- include("partials/loader") %>
   <script>
     lucide.createIcons();
-    
     const comprobante = <%- JSON.stringify(comprobante) %>;
     const origen = '<%= origen %>';
     
+    async function compartirComprobante() {
+      try {
+        document.getElementById('share-para').innerText = document.getElementById('main-para').innerText;
+        document.getElementById('share-monto').innerText = document.getElementById('main-monto').innerText;
+        document.getElementById('share-numero').innerText = document.getElementById('main-numero').innerText;
+        document.getElementById('share-fecha').innerText = document.getElementById('main-fecha').innerText;
+        document.getElementById('share-ref').innerText = document.getElementById('main-ref').innerText;
+      } catch (e) {
+        console.warn("Faltan IDs en el HTML principal para sincronizar los datos.", e);
+      }
+      const shareElement = document.getElementById('share-template');
+      try {
+        const canvas = await html2canvas(shareElement, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#fcf9fa",
+          logging: false
+        });
+        canvas.toBlob(async (blob) => {
+          const file = new File([blob], "comprobante_wallet.png", {
+            type: "image/png"
+          });
+          if (navigator.canShare && navigator.canShare({
+            files: [file]
+          })) {
+            await navigator.share({
+              title: 'Comprobante de pago',
+              files: [file]
+            });
+          } else {
+            const link = document.createElement('a');
+            link.download = 'comprobante_wallet.png';
+            link.href = URL.createObjectURL(blob);
+            link.click();
+          }
+        });
+      } catch (error) {
+        console.error("Error al generar la imagen:",
+          error);
+        alert("Hubo un problema al generar el comprobante.");
+      }
+    }
+    
+    async function descargarComprobante() {
+      const ticketElement = document.getElementById('ticket-to-share');
+      const loadingOverlay = document.getElementById('loadingOverlay');
+      loadingOverlay.style.display = 'flex';
+      try {
+        const canvas = await html2canvas(ticketElement,
+          {
+            scale: 2
+          });
+        const link = document.createElement('a');
+        link.download = `comprobante-<%= comprobante.referencia %>.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (error) {
+        console.error('Error:',
+          error);
+        alert('Error al descargar el comprobante');
+      } finally {
+        loadingOverlay.style.display = 'none';
+      }
+    }
+    
     function openShareModal() {
-      document.getElementById('share-qr-modal').classList.add('show');
+      try {
+        document.getElementById('share-para').innerText = document.getElementById('main-para').innerText;
+        document.getElementById('share-monto').innerText = document.getElementById('main-monto').innerText;
+        document.getElementById('share-numero').innerText = document.getElementById('main-numero').innerText;
+        document.getElementById('share-fecha').innerText = document.getElementById('main-fecha').innerText;
+        document.getElementById('share-ref').innerText = document.getElementById('main-ref').innerText;
+      } catch (e) {
+        console.warn("Recuerda poner los IDs 'main-monto', 'main-para', etc. en tu HTML principal para que se copien los datos.");
+      }
+      document.getElementById('share-modal').classList.add('show');
       document.body.style.overflow = 'hidden';
     }
     
     function closeShareModal() {
-      document.getElementById('share-qr-modal').classList.remove('show');
+      document.getElementById('share-modal').classList.remove('show');
       document.body.style.overflow = '';
     }
   </script>
+  <script>window.RECEIPT_KIND = 'transfer';</script>
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/receipts.js"></script>
 </body>
 </html>

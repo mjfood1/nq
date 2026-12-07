@@ -66,11 +66,17 @@ function playTransferSoundAndRedirect(url) {
 }
 
 // ============= BALANCE =============
-const USER_BALANCE = window.userData?.balance || 0;
-const formattedBalance = new Intl.NumberFormat("es-CO", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-}).format(USER_BALANCE);
+function getBalance() {
+    return Number(window.userData?.balance) || 0;
+}
+
+function getFormattedBalance() {
+    return new Intl.NumberFormat("es-CO", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(getBalance());
+}
+
 let visible = false;
 
 function toggleBalance() {
@@ -83,8 +89,8 @@ function toggleBalance() {
     if (!balMain || !balTotal) return;
 
     if (visible) {
-        balMain.innerText = formattedBalance;
-        balTotal.innerText = formattedBalance;
+        balMain.innerText = getFormattedBalance();
+        balTotal.innerText = getFormattedBalance();
         if (eyeBtn) eyeBtn.innerHTML = '<i data-lucide="eye-off" class="w-4 h-4"></i>';
     } else {
         balMain.innerText = "*****";
@@ -160,7 +166,7 @@ function openSendWallet() {
         
         const sourceBalance = document.getElementById('source-balance');
         if (sourceBalance) {
-            sourceBalance.innerText = '$ ' + formattedBalance;
+            sourceBalance.innerText = '$ ' + getFormattedBalance();
         }
         
         document.getElementById('send-form').reset();
@@ -228,7 +234,11 @@ if (amountInput) {
 }
 
 // ============= VALIDACIÓN TELÉFONO =============
-function showConfirmModal() {
+async function showConfirmModal() {
+    if (window.NQSession && window.NQSession.ready) {
+        await window.NQSession.ready;
+    }
+
     const phone = document.getElementById('input-phone').value.replace(/\s/g, '');
     const amount = document.getElementById('input-amount').value.replace(/[^\d]/g, '');
     const mensaje = document.getElementById('input-msg').value;
@@ -347,25 +357,30 @@ let pendingTransfer = null;
 // ============= FUNCIONES DE TRANSFERENCIA =============
 async function buscarDestinatario(telefono, monto, mensaje) {
     try {
-        const response = await fetch('/buscar-usuario', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ telefono })
-        });
+        let data;
 
-        const data = await response.json();
+        try {
+            data = await window.NQApi.request('/users/search', {
+                method: 'POST',
+                body: JSON.stringify({ telefono })
+            });
+        } catch (error) {
+            if (error.status === 404) {
+                data = { success: false };
+            } else {
+                throw error;
+            }
+        }
 
-        if (data.success && data.usuario && data.usuario.nombre) {
-            mostrarConfirmacionExistente(data.usuario, telefono, monto, mensaje);
+        if (data.success && data.user && data.user.nombre) {
+            mostrarConfirmacionExistente(data.user, telefono, monto, mensaje);
         } else {
             pendingTransfer = { telefono, monto, mensaje };
             mostrarFormularioCreacion(telefono, monto, mensaje);
         }
     } catch (error) {
         console.error('Error:', error);
-        showToast('Error al buscar el usuario');
+        showToast(error.message || 'Error al buscar el usuario');
     }
 }
 
@@ -455,19 +470,13 @@ async function createNewUser() {
             nombre: nombre,
             segundoNombre: document.getElementById('new-user-segundoNombre').value.trim() || '',
             apellido: apellido,
-            segundoApellido: document.getElementById('new-user-segundoApellido').value.trim() || '',
-            pin: '4753'
+            segundoApellido: document.getElementById('new-user-segundoApellido').value.trim() || ''
         };
         
-        const response = await fetch('/crear-usuario-transferencia', {
+        const data = await window.NQApi.request('/users/transfer-recipient', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(userData)
         });
-        
-        const data = await response.json();
         
         if (data.success) {
             closeCreateUserModal();
@@ -488,10 +497,28 @@ async function createNewUser() {
         }
     } catch (error) {
         console.error('Error:', error);
-        showToast('Error al crear el usuario');
+        showToast(error.message || 'Error al crear el usuario');
         btn.innerHTML = originalText;
         btn.disabled = false;
     }
+}
+
+async function performTransfer(transactionData) {
+    const data = await window.NQApi.request('/transfers', {
+        method: 'POST',
+        body: JSON.stringify({
+            telefonoDestino: transactionData.telefonoDestino,
+            monto: transactionData.monto,
+            mensaje: transactionData.mensaje || ''
+        })
+    });
+
+    if (data.balance !== undefined && window.userData) {
+        window.userData.balance = Number(data.balance);
+    }
+
+    const referencia = data.transfer && data.transfer.referencia;
+    return '/comprobante.html?ref=' + encodeURIComponent(referencia || '') + '&origen=transferencia';
 }
 
 async function executeTransaction() {
@@ -520,40 +547,8 @@ async function executeTransaction() {
     btn.disabled = true;
 
     try {
-        const response = await fetch('/transferir', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: new URLSearchParams({
-                telefonoDestino: window.transactionData.telefonoDestino,
-                monto: window.transactionData.monto,
-                mensaje: window.transactionData.mensaje || ''
-            })
-        });
-
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-            const data = await response.json();
-            if (data.redirect) {
-                playTransferSoundAndRedirect(data.redirect);
-            } else if (data.success) {
-                playTransferSoundAndRedirect(data.redirect || '/comprobante?origen=transferencia');
-            } else {
-                showToast(data.error || 'Error al realizar la transferencia');
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                closeConfirmModal();
-            }
-        } else if (response.redirected) {
-            playTransferSoundAndRedirect(response.url);
-        } else {
-            const text = await response.text();
-            showToast(text || 'Error al realizar la transferencia');
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-            closeConfirmModal();
-        }
+        const redirectUrl = await performTransfer(window.transactionData);
+        playTransferSoundAndRedirect(redirectUrl);
     } catch (error) {
         console.error('Error en executeTransaction:', error);
         
@@ -561,7 +556,7 @@ async function executeTransaction() {
             await savePendingTransaction(window.transactionData);
             showToast('Transferencia guardada. Se procesará cuando tengas conexión');
         } else {
-            showToast('Error al procesar la transferencia. Intenta de nuevo.');
+            showToast(error.message || 'Error al procesar la transferencia. Intenta de nuevo.');
         }
         
         btn.innerHTML = originalText;
@@ -574,36 +569,11 @@ async function ejecutarTransferenciaDirecta() {
     if (!window.transactionData) return;
 
     try {
-        const response = await fetch('/transferir', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: new URLSearchParams({
-                telefonoDestino: window.transactionData.telefonoDestino,
-                monto: window.transactionData.monto,
-                mensaje: window.transactionData.mensaje || ''
-            })
-        });
-
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-            const data = await response.json();
-            if (data.redirect) {
-                playTransferSoundAndRedirect(data.redirect);
-            } else if (data.success) {
-                playTransferSoundAndRedirect(data.redirect || '/comprobante?origen=transferencia');
-            } else {
-                showToast(data.error || 'Error al realizar la transferencia');
-            }
-        } else if (response.redirected) {
-            playTransferSoundAndRedirect(response.url);
-        } else {
-            showToast('Error al realizar la transferencia');
-        }
+        const redirectUrl = await performTransfer(window.transactionData);
+        playTransferSoundAndRedirect(redirectUrl);
     } catch (error) {
         console.error('Error:', error);
-        showToast('Error al procesar la transferencia');
+        showToast(error.message || 'Error al procesar la transferencia');
     }
 }
 
@@ -695,21 +665,16 @@ async function syncPendingTransactions() {
         
         for (const transaction of pendingTransactions) {
             try {
-                const response = await fetch('/transferir', {
+                await window.NQApi.request('/transfers', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
-                    body: new URLSearchParams({
+                    body: JSON.stringify({
                         telefonoDestino: transaction.telefonoDestino,
                         monto: transaction.monto,
                         mensaje: transaction.mensaje || ''
                     })
                 });
                 
-                if (response.ok) {
-                    showToast('✅ Transferencia pendiente completada');
-                }
+                showToast('✅ Transferencia pendiente completada');
             } catch (error) {
                 console.error('Error syncing transaction:', error);
             }
@@ -804,15 +769,10 @@ async function procesarQRTransferencia(tipo) {
     btn.disabled = true;
     
     try {
-        const registerResponse = await fetch('/registrar-qr', {
+        const registerData = await window.NQApi.request('/qr', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify(formData)
         });
-        
-        const registerData = await registerResponse.json();
         
         if (!registerData.success) {
             showToast(registerData.message || 'Error al registrar QR');
@@ -821,11 +781,8 @@ async function procesarQRTransferencia(tipo) {
             return;
         }
         
-        const transferResponse = await fetch('/transferir-qr', {
+        const transferData = await window.NQApi.request('/transfers/qr', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
             body: JSON.stringify({
                 tipo: formData.tipo,
                 monto: formData.monto,
@@ -839,11 +796,13 @@ async function procesarQRTransferencia(tipo) {
             })
         });
         
-        const transferData = await transferResponse.json();
-        
         if (transferData.success) {
+            if (transferData.balance !== undefined && window.userData) {
+                window.userData.balance = Number(transferData.balance);
+            }
+            const referencia = transferData.transfer && transferData.transfer.referencia;
             showToast('✅ Transferencia exitosa');
-            playTransferSoundAndRedirect(transferData.redirect || '/comprobante-qr');
+            playTransferSoundAndRedirect('/comprobante-qr.html?ref=' + encodeURIComponent(referencia || '') + '&origen=transferencia');
         } else {
             showToast(transferData.error || 'Error en la transferencia');
             btn.innerHTML = originalText;
@@ -852,7 +811,7 @@ async function procesarQRTransferencia(tipo) {
         
     } catch (error) {
         console.error('Error:', error);
-        showToast('Error al procesar la transferencia');
+        showToast(error.message || 'Error al procesar la transferencia');
         btn.innerHTML = originalText;
         btn.disabled = false;
     }
@@ -1212,18 +1171,15 @@ async function handleQRDetected(qrData) {
     mostrarLoaderGlobal();
     
     try {
-        const response = await fetch('/buscar-qr', {
+        const data = await window.NQApi.request('/qr/search', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ qrData })
         });
-        
-        const data = await response.json();
         
         ocultarLoaderGlobal();
         
         if (data.success) {
-            if (data.qrRegistrado) {
+            if (data.registered) {
                 qrActivoTransferencia = data.qr;
                 abrirFormularioTransferenciaQR();
             } else {
@@ -1237,7 +1193,7 @@ async function handleQRDetected(qrData) {
     } catch (error) {
         console.error('Error:', error);
         ocultarLoaderGlobal();
-        showToast('Error al verificar QR. Intenta de nuevo.');
+        showToast(error.message || 'Error al verificar QR. Intenta de nuevo.');
     }
 }
 
@@ -1504,25 +1460,26 @@ async function ejecutarTransferenciaQR() {
     };
 
     try {
-        const response = await fetch('/transferir-qr', {
+        const data = await window.NQApi.request('/transfers/qr', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
 
-        const data = await response.json();
-
         if (data.success) {
-            playTransferSoundAndRedirect(data.redirect || '/comprobante-qr');
+            if (data.balance !== undefined && window.userData) {
+                window.userData.balance = Number(data.balance);
+            }
+            const referencia = data.transfer && data.transfer.referencia;
+            playTransferSoundAndRedirect('/comprobante-qr.html?ref=' + encodeURIComponent(referencia || '') + '&origen=transferencia');
         } else {
             showToast(data.error || 'Error en la transferencia');
-            btn.innerHTML = originalText;
             btn.disabled = false;
+            if (window.ocultarLoaderGlobal) window.ocultarLoaderGlobal();
         }
     } catch (error) {
         console.error('Error:', error);
-        showToast('Error al procesar la transferencia');
-        btn.innerHTML = originalText;
+        showToast(error.message || 'Error al procesar la transferencia');
         btn.disabled = false;
+        if (window.ocultarLoaderGlobal) window.ocultarLoaderGlobal();
     }
 }

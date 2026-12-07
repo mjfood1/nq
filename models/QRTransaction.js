@@ -26,6 +26,11 @@ const qrTransactionSchema = new mongoose.Schema({
         required: true,
         min: 100
     },
+    mensaje: {
+        type: String,
+        default: '',
+        maxlength: 50
+    },
     telefonoDestino: { 
         type: String,
         default: '00002'
