@@ -77,6 +77,225 @@ function getFormattedBalance() {
     }).format(getBalance());
 }
 
+// ============= ANUNCIOS DINAMICOS A PANTALLA COMPLETA =============
+// El anuncio se muestra cada vez que el usuario entra a la app mientras
+// siga activo en backend.json. Cerrarlo solo lo oculta en esa entrada.
+const PROMO_SESSION_KEY = 'nq_promo_seen_session';
+const PROMO_RESUME_MS = 30 * 1000;
+
+let promoOverlay = null;
+let promoTrack = null;
+let promoDots = null;
+let promoHiddenAt = 0;
+
+function promoSeenThisSession() {
+    try {
+        return sessionStorage.getItem(PROMO_SESSION_KEY) === '1';
+    } catch (error) {
+        return false;
+    }
+}
+
+function markPromoSeen() {
+    try {
+        sessionStorage.setItem(PROMO_SESSION_KEY, '1');
+    } catch (error) {
+        /* ignore */
+    }
+}
+
+function clearPromoSeen() {
+    try {
+        sessionStorage.removeItem(PROMO_SESSION_KEY);
+    } catch (error) {
+        /* ignore */
+    }
+}
+
+function removePromoOverlay() {
+    if (promoOverlay && promoOverlay.parentNode) {
+        promoOverlay.parentNode.removeChild(promoOverlay);
+    }
+
+    promoOverlay = null;
+    promoTrack = null;
+    promoDots = null;
+
+    document.body.classList.remove('nq-promo-open');
+}
+
+function updatePromoDots() {
+    if (!promoTrack || !promoDots) {
+        return;
+    }
+
+    const index = Math.round(promoTrack.scrollTop / Math.max(promoTrack.clientHeight, 1));
+    promoDots.querySelectorAll('.nq-promo-dot').forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === index);
+    });
+}
+
+function buildPromoOverlay(announcements) {
+    const overlay = document.createElement('div');
+    overlay.className = 'nq-promo-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Anuncios');
+
+    const close = document.createElement('button');
+    close.className = 'nq-promo-close';
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Cerrar anuncios');
+    close.innerHTML = '&times;';
+    close.addEventListener('click', removePromoOverlay);
+    overlay.appendChild(close);
+
+    const track = document.createElement('div');
+    track.className = 'nq-promo-track';
+
+    announcements.forEach((item) => {
+        const slide = document.createElement('section');
+        slide.className = 'nq-promo-slide';
+
+        if (item.image) {
+            const imageWrap = document.createElement('div');
+            imageWrap.className = 'nq-promo-image-wrap';
+
+            const image = document.createElement('img');
+            image.className = 'nq-promo-image';
+            image.src = item.image;
+            image.alt = item.title || 'Anuncio';
+            imageWrap.appendChild(image);
+            slide.appendChild(imageWrap);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'nq-promo-body';
+
+        if (item.title) {
+            const title = document.createElement('h2');
+            title.className = 'nq-promo-title';
+            title.textContent = item.title;
+            body.appendChild(title);
+        }
+
+        if (item.message) {
+            const message = document.createElement('p');
+            message.className = 'nq-promo-message';
+            message.textContent = item.message;
+            body.appendChild(message);
+        }
+
+        if (item.buttonUrl && item.buttonText) {
+            const link = document.createElement('a');
+            link.className = 'nq-promo-button';
+            link.href = item.buttonUrl;
+            link.textContent = item.buttonText;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            body.appendChild(link);
+        }
+
+        slide.appendChild(body);
+        track.appendChild(slide);
+    });
+
+    overlay.appendChild(track);
+
+    if (announcements.length > 1) {
+        const dots = document.createElement('div');
+        dots.className = 'nq-promo-dots';
+
+        announcements.forEach((_, index) => {
+            const dot = document.createElement('button');
+            dot.className = 'nq-promo-dot' + (index === 0 ? ' is-active' : '');
+            dot.type = 'button';
+            dot.setAttribute('aria-label', 'Ver anuncio ' + (index + 1));
+            dot.addEventListener('click', () => {
+                track.scrollTo({ top: track.clientHeight * index, behavior: 'smooth' });
+            });
+            dots.appendChild(dot);
+        });
+
+        overlay.appendChild(dots);
+        track.addEventListener('scroll', updatePromoDots, { passive: true });
+    }
+
+    return { overlay, track, dots: overlay.querySelector('.nq-promo-dots') };
+}
+
+function renderAnnouncements() {
+    const container = document.getElementById('nq-announcements');
+
+    if (!container || promoOverlay || promoSeenThisSession()) {
+        return;
+    }
+
+    const announcements = window.NQApi && typeof window.NQApi.getAnnouncements === 'function'
+        ? window.NQApi.getAnnouncements()
+        : [];
+
+    if (!announcements.length) {
+        return;
+    }
+
+    const built = buildPromoOverlay(announcements);
+
+    promoOverlay = built.overlay;
+    promoTrack = built.track;
+    promoDots = built.dots;
+
+    document.body.appendChild(promoOverlay);
+    document.body.classList.add('nq-promo-open');
+    markPromoSeen();
+}
+
+document.addEventListener('DOMContentLoaded', async function () {
+    if (window.NQSession && window.NQSession.ready) {
+        try {
+            await window.NQSession.ready;
+        } catch (error) {
+            /* ignore */
+        }
+    }
+
+    renderAnnouncements();
+});
+
+document.addEventListener('nq:config', function () {
+    const announcements = window.NQApi && typeof window.NQApi.getAnnouncements === 'function'
+        ? window.NQApi.getAnnouncements()
+        : [];
+
+    // Si el administrador desactivo el anuncio, se cierra aunque ya este abierto.
+    if (promoOverlay && !announcements.length) {
+        removePromoOverlay();
+        clearPromoSeen();
+        return;
+    }
+
+    renderAnnouncements();
+});
+
+// Si el usuario sale de la app y vuelve despues de un rato, se considera
+// una nueva entrada y el anuncio activo se muestra otra vez.
+document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+        promoHiddenAt = Date.now();
+        return;
+    }
+
+    if (document.visibilityState === 'visible' && promoHiddenAt) {
+        const away = Date.now() - promoHiddenAt;
+        promoHiddenAt = 0;
+
+        if (away >= PROMO_RESUME_MS) {
+            clearPromoSeen();
+            renderAnnouncements();
+        }
+    }
+});
+
 let visible = false;
 
 function toggleBalance() {

@@ -28,7 +28,7 @@
         ALLOWED_API_HOSTS: ['demo-glar.onrender.com'],
         ALLOWED_API_DOMAINS: ['mejv.pro'],
         MANUAL_OVERRIDE: Boolean(manual),
-        BOOTSTRAP_CACHE_TTL_MS: 5 * 60 * 1000,
+        BOOTSTRAP_CACHE_TTL_MS: 2 * 60 * 1000,
         BOOTSTRAP_TIMEOUT_MS: 8000,
         APP_NAME: 'Demo Wallet',
         IS_CONFIGURED: true

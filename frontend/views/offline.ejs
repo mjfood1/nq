@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sin conexión - <%= config.appName %></title>
+    <title id="offline-title">Sin conexión - <%= config.appName %></title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
@@ -84,11 +84,26 @@
                 <line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
         </div>
-        <h1>Sin conexión</h1>
-        <p>Parece que no tienes conexión a internet. Verifica tu red y vuelve a intentarlo.</p>
-        <button class="btn-reintentar" onclick="window.location.href='/'">
+        <h1 id="offline-heading">Sin conexión</h1>
+        <p id="offline-message">Parece que no tienes conexión a internet. Verifica tu red y vuelve a intentarlo.</p>
+        <button id="offline-retry" class="btn-reintentar" onclick="window.location.href='/index.html'">
             Reintentar
         </button>
     </div>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+
+            if (params.get('maintenance') !== '1') {
+                return;
+            }
+
+            document.title = 'En mantenimiento - <%= config.appName %>';
+            document.getElementById('offline-heading').textContent = 'En mantenimiento';
+            document.getElementById('offline-message').textContent =
+                params.get('message') || 'Estamos realizando mejoras. Vuelve a intentarlo en unos minutos.';
+            document.getElementById('offline-retry').textContent = 'Volver a intentar';
+        })();
+    </script>
 </body>
 </html>

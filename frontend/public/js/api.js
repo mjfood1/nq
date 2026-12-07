@@ -22,6 +22,10 @@
     let resolving = null;
     let lastForcedDiscovery = 0;
 
+    if (!Array.isArray(CONFIG.ANNOUNCEMENTS)) {
+        CONFIG.ANNOUNCEMENTS = [];
+    }
+
     function normalize(url) {
         return String(url || '').trim().replace(/\/+$/, '');
     }
@@ -103,12 +107,131 @@
         }
     }
 
-    function writeCache(url) {
+    function writeCache(url, data) {
         try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify({ url, ts: Date.now() }));
+            const payload = { url, ts: Date.now() };
+
+            if (data && typeof data === 'object') {
+                payload.maintenance = data.maintenance === true;
+                payload.message = String(data.message || '').trim();
+                payload.announcements = Array.isArray(data.announcements) ? data.announcements : [];
+            }
+
+            localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
         } catch (error) {
             /* ignore */
         }
+    }
+
+    function safeHttpsUrl(value) {
+        const raw = String(value || '').trim();
+
+        if (!raw) {
+            return '';
+        }
+
+        try {
+            const parsed = new URL(raw);
+            return parsed.protocol === 'https:' ? parsed.href : '';
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function normalizeAnnouncements(value) {
+        if (!Array.isArray(value)) {
+            return [];
+        }
+
+        const now = Date.now();
+
+        return value
+            .map((item, index) => {
+                if (!item || typeof item !== 'object' || item.active === false) {
+                    return null;
+                }
+
+                const title = String(item.title || '').trim();
+                const message = String(item.message || '').trim();
+                const image = safeHttpsUrl(item.image);
+                const buttonUrl = safeHttpsUrl(item.buttonUrl);
+                const buttonText = String(item.buttonText || '').trim();
+                const startAt = item.startAt ? Date.parse(item.startAt) : NaN;
+                const endAt = item.endAt ? Date.parse(item.endAt) : NaN;
+
+                if (!title && !message && !image) {
+                    return null;
+                }
+
+                if (!Number.isNaN(startAt) && now < startAt) {
+                    return null;
+                }
+
+                if (!Number.isNaN(endAt) && now > endAt) {
+                    return null;
+                }
+
+                return {
+                    id: String(item.id || `announcement-${index}`).trim(),
+                    title,
+                    message,
+                    image,
+                    buttonText: buttonText || (buttonUrl ? 'Ver más' : ''),
+                    buttonUrl,
+                    priority: Number(item.priority) || 0
+                };
+            })
+            .filter(Boolean)
+            .sort((a, b) => b.priority - a.priority);
+    }
+
+    function showMaintenance(message) {
+        if (typeof window === 'undefined' || !window.location || !window.location.pathname) {
+            return;
+        }
+
+        const path = window.location.pathname || '';
+
+        if (path.endsWith('/offline.html')) {
+            return;
+        }
+
+        const params = new URLSearchParams();
+        params.set('maintenance', '1');
+
+        if (message) {
+            params.set('message', message);
+        }
+
+        window.location.href = '/offline.html?' + params.toString();
+    }
+
+    function applyBootstrapMeta(data) {
+        if (!data || typeof data !== 'object') {
+            return;
+        }
+
+        CONFIG.MAINTENANCE = data.maintenance === true;
+        CONFIG.MAINTENANCE_MESSAGE = String(data.message || '').trim();
+        CONFIG.ANNOUNCEMENTS = normalizeAnnouncements(data.announcements);
+
+        if (CONFIG.MAINTENANCE) {
+            showMaintenance(CONFIG.MAINTENANCE_MESSAGE);
+        }
+
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('nq:config', {
+                detail: {
+                    maintenance: CONFIG.MAINTENANCE,
+                    message: CONFIG.MAINTENANCE_MESSAGE,
+                    announcements: getAnnouncements()
+                }
+            }));
+        }
+    }
+
+    function getAnnouncements() {
+        return Array.isArray(CONFIG.ANNOUNCEMENTS) ? CONFIG.ANNOUNCEMENTS.slice() : [];
     }
 
     async function discover() {
@@ -146,7 +269,8 @@
                 return null;
             }
 
-            writeCache(candidate);
+            applyBootstrapMeta(data);
+            writeCache(candidate, data);
             return candidate;
         } catch (error) {
             if (error.name !== 'AbortError') {
@@ -187,6 +311,7 @@
 
             if (cachedFresh && !force) {
                 BASE = cachedUrl;
+                applyBootstrapMeta(cached);
 
                 // Refresca en segundo plano para que el siguiente arranque use el JSON actualizado.
                 discover().then((url) => {
@@ -207,6 +332,7 @@
 
             if (cachedAllowed) {
                 BASE = cachedUrl;
+                CONFIG.ANNOUNCEMENTS = normalizeAnnouncements(cached.announcements);
                 return BASE;
             }
 
@@ -450,6 +576,20 @@
         return phone || '';
     }
 
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible' && BASE) {
+                resolveBase(true).catch(() => {});
+            }
+        });
+    }
+
+    // Resuelve el backend apenas carga la pagina para aplicar mantenimiento
+    // y anuncios aunque el usuario todavia no haya hecho ninguna peticion.
+    if (typeof window !== 'undefined') {
+        resolveBase().catch(() => {});
+    }
+
     window.NQApi = {
         get baseUrl() {
             return BASE;
@@ -457,6 +597,7 @@
         get bootstrapUrl() {
             return BOOTSTRAP_URL;
         },
+        getAnnouncements,
         resolveBase,
         refreshBase() {
             return resolveBase(true);
