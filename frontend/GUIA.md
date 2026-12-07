@@ -367,6 +367,28 @@ android/app/src/main/res/drawable-land-*/splash.png
 
 Mantén las mismas dimensiones de cada archivo. Luego recompila.
 
+### Permiso de cámara (escáner QR)
+
+El escáner QR usa la cámara del teléfono. La app debe declarar el permiso en:
+
+```text
+android/app/src/main/AndroidManifest.xml
+```
+
+Debe contener:
+
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+```
+
+Si borras o regeneras la carpeta `android/` con `npx cap add android`, vuelve a agregar esa línea y recompila. La primera vez que abras el escáner, Android pedirá permiso de cámara; acéptalo.
+
+Si antes lo rechazaste, actívalo en:
+
+```text
+Ajustes > Apps > Billetera NQ > Permisos > Cámara
+```
+
 ---
 
 ## 10. Subir cambios a GitHub

@@ -1126,14 +1126,25 @@ async function startCamera() {
         
     } catch (error) {
         console.error('Error con la cámara:', error);
-        showToast('No se pudo acceder a la cámara');
+
+        let message = 'No se pudo acceder a la cámara';
+
+        if (error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')) {
+            message = 'Permiso de cámara denegado. Actívalo en Ajustes > Apps > Billetera NQ > Permisos.';
+        } else if (error && error.name === 'NotFoundError') {
+            message = 'No se encontró una cámara en este dispositivo.';
+        } else if (error && error.name === 'NotReadableError') {
+            message = 'La cámara está siendo usada por otra aplicación.';
+        }
+
+        showToast(message);
         
         const panel = document.getElementById('qr-result-panel');
         const content = document.getElementById('qr-result-content');
         panel.classList.add('show');
         content.innerHTML = `
             <div class="text-center text-red-500 p-4">
-                No se pudo acceder a la cámara
+                ${message}
             </div>
             <div class="qr-action-buttons">
                 <button onclick="abrirGaleria()" class="qr-action-btn primary">
